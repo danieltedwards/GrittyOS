@@ -116,6 +116,7 @@ select{background:var(--tar);border:1px solid var(--seam);border-radius:6px;padd
       <div class="right">
         <div class="wanted"><small>Wanted</small><span class="skulls" id="hWanted"></span></div>
         <button class="iconbtn" id="layoutBtn" title="Switch layout">Layout: Auto</button>
+        <button class="iconbtn" id="installBtn" hidden>Install app</button>
       </div>
     </div>
     <div class="toasts" id="toasts"></div>
@@ -616,7 +617,7 @@ function bBounties(){
   h+=`<div class="card"><h3>Retire a Legend</h3><p class="note">Hand your ship to an heir and start again with nothing but your name. Each point of Infamy adds 10% to every crew's output and every sale, forever. Pearls come with you.</p>
   <div class="kv"><div><span class="label">Earned this life</span><b data-k="run"></b></div><div><span class="label">Infamy now</span><b data-k="inf"></b></div><div><span class="label">On retiring</span><b class="good" data-k="infp"></b></div></div>
   <button class="primary red" data-retire="1" id="retireBtn"></button></div>
-  <div class="card"><span class="label">Ship's papers</span><div class="row"><button class="ghost" data-wipe="1" id="wipeBtn"></button></div></div>`;
+  <div class="card"><span class="label">Ship's papers</span>${canInstallHint()?`<p class="note">To play it like an app on iPhone, open this page in Safari, tap Share, then Add to Home Screen. On Android, use Install app at the top of the map.</p>`:''}<div class="row"><button class="ghost" data-wipe="1" id="wipeBtn"></button></div></div>`;
   return h;
 }
 
@@ -952,6 +953,13 @@ $('pop').addEventListener('click',e=>{const t=e.target.closest('button');if(!t||
   if(t.dataset.pclose){selected=null;renderPop();}
   else if(t.dataset.praid)raid(selected);
   else if(t.dataset.ptrade){S.tab='market';selected=null;renderPop();hidden=false;mini=false;applyLayout();build();}});
+
+/* =================== INSTALL =================== */
+let installEvt=null;
+function canInstallHint(){try{return window.self===window.top&&!matchMedia('(display-mode: standalone)').matches&&!navigator.standalone;}catch(e){return false;}}
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();installEvt=e;$('installBtn').hidden=false;});
+addEventListener('appinstalled',()=>{installEvt=null;$('installBtn').hidden=true;toast('Rum & Ruin is on your home screen.');});
+$('installBtn').onclick=async()=>{if(!installEvt)return;installEvt.prompt();try{await installEvt.userChoice;}catch(e){}installEvt=null;$('installBtn').hidden=true;};
 
 /* =================== LOOP =================== */
 let last=performance.now(),acc=0,uiAcc=0,saveAcc=0,tAnim=0;
