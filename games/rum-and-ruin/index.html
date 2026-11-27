@@ -148,6 +148,9 @@ img.ic{display:block;pointer-events:none}
 .bounty>img{width:56px;height:56px;flex:none}
 .bounty .meta{flex:1;min-width:0;display:flex;flex-direction:column;gap:5px}
 .reward{display:inline-flex;align-items:center;gap:4px;color:var(--gold);font-size:15px;white-space:nowrap}
+.b3d .reward{color:#fff;font-size:17px;font-weight:800}
+.b3d.gold .reward{color:#3a2306}
+.b3d:disabled .reward{opacity:.9}
 .reward img{width:20px;height:20px}
 
 /* big detail card */
@@ -872,6 +875,22 @@ Object.assign(PAINT,{
   navyfort:x=>{PAINT.fort(x);},
 });
 
+Object.assign(PAINT,{
+  coffee:x=>{drop(x,64,112,48,8);for(const[cx,cy,r]of[[44,72,-0.5],[84,62,0.45],[66,94,0.1]]){x.save();x.translate(cx,cy);x.rotate(r);
+    sh(x,rg(x,0,0,24,'#d8956a','#4a2410'),()=>x.ellipse(0,0,24,16,0,0,7));x.lineWidth=4;x.beginPath();x.moveTo(-18,2);x.bezierCurveTo(-6,-8,6,10,18,-2);x.stroke();x.lineWidth=5;gloss(x,-8,-8,8,4,0);x.restore();}},
+  silk:x=>{drop(x,64,114,50,8);
+    sh(x,lg(x,70,118,'#ff9ae0','#a8307a'),()=>{x.moveTo(30,74);x.bezierCurveTo(50,96,64,82,80,104);x.bezierCurveTo(90,116,104,112,118,104);x.lineTo(112,92);x.bezierCurveTo(100,100,92,98,86,88);x.bezierCurveTo(74,70,60,84,44,62);x.closePath();});
+    sh(x,lg(x,30,74,'#ffc0ec','#c04a9a'),()=>{x.moveTo(22,36);x.lineTo(86,36);x.ellipse(86,55,11,19,0,-Math.PI/2,Math.PI/2);x.lineTo(22,74);x.ellipse(22,55,11,19,0,Math.PI/2,Math.PI*1.5);});
+    x.fillStyle='#ffcf4d';x.fillRect(38,36,6,38);x.fillRect(62,36,6,38);x.strokeRect(38,36,6,38);x.strokeRect(62,36,6,38);
+    sh(x,rg(x,86,55,19,'#ffe0f6','#d86ab8'),()=>x.ellipse(86,55,11,19,0,0,7));x.lineWidth=2.5;x.beginPath();x.ellipse(86,55,5,9,0,0,7);x.stroke();x.lineWidth=5;gloss(x,52,44,22,4,0);},
+  goldore:x=>{drop(x,64,110,46,8);sh(x,lg(x,20,108,'#a8a29a','#4e4a44'),()=>{x.moveTo(16,92);x.lineTo(30,44);x.lineTo(62,22);x.lineTo(98,34);x.lineTo(114,76);x.lineTo(96,106);x.lineTo(40,108);x.closePath();});
+    x.fillStyle='rgba(255,255,255,.25)';x.beginPath();x.moveTo(30,44);x.lineTo(62,22);x.lineTo(56,62);x.closePath();x.fill();
+    x.lineWidth=6;x.strokeStyle='#ffcf4d';x.beginPath();x.moveTo(34,60);x.quadraticCurveTo(56,70,62,96);x.moveTo(74,40);x.quadraticCurveTo(84,62,104,72);x.stroke();x.strokeStyle=OL;x.lineWidth=5;
+    for(const[a,b,r]of[[52,52,10],[84,84,12],[40,86,8]])sphere(x,a,b,r,'#fff3a0','#d08a10');},
+  gems:x=>{drop(x,64,112,50,8);const gem=(cx,cy,w,c0,c1)=>{sh(x,lg(x,cy-w,cy+w,c0,c1),()=>{x.moveTo(cx-w,cy-w*0.3);x.lineTo(cx-w*0.55,cy-w);x.lineTo(cx+w*0.55,cy-w);x.lineTo(cx+w,cy-w*0.3);x.lineTo(cx,cy+w);x.closePath();});
+      x.lineWidth=2.5;x.beginPath();x.moveTo(cx-w,cy-w*0.3);x.lineTo(cx+w,cy-w*0.3);x.moveTo(cx-w*0.3,cy-w*0.3);x.lineTo(cx,cy+w);x.lineTo(cx+w*0.3,cy-w*0.3);x.stroke();x.lineWidth=5;gloss(x,cx-w*0.3,cy-w*0.65,w*0.3,w*0.12,0);};
+    gem(40,74,24,'#ff9a9a','#c0141e');gem(90,74,24,'#9affc8','#108a4a');gem(64,52,28,'#9ae8ff','#1468c0');},
+});
 /* =================== AUDIO (all synthesised in the browser, original tunes) =================== */
 const AUD_KEY='rum-and-ruin-audio';
 let ACFG={master:0.8,music:0.5,sfx:0.8,amb:0.7,mute:false};
@@ -1441,8 +1460,8 @@ const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
 let W=0,H=0,DPR=1,SC=0.85,OX=0,OY=0,sparkles=[];
 const cam={x:HOME.x,y:HOME.y,z:0.85};let fly=null;
 function viewRect(){const dock=$dock.offsetHeight,s=snaps(),open=Math.min(sheet.size,s[1]);let w=W,h=H-dock;if(sheet.mode==='bottom')h-=open;else w-=open;return{x:0,y:0,w:Math.max(50,w),h:Math.max(50,h)};}
-function zLimits(){const v=viewRect();return{min:Math.max(0.1,Math.min(v.w,v.h)/WORLD),max:2.2};}
-function applyCam(){const v=viewRect(),L=zLimits();cam.z=clamp(cam.z,L.min,L.max);cam.x=clamp(cam.x,0,WORLD);cam.y=clamp(cam.y,0,WORLD);SC=cam.z;OX=v.x+v.w/2-cam.x*SC;OY=v.y+v.h/2-cam.y*SC;}
+function zLimits(){const v=viewRect();return{min:Math.max(0.1,Math.max(v.w,v.h)/WORLD),max:2.2};}
+function applyCam(){const v=viewRect(),L=zLimits();cam.z=clamp(cam.z,L.min,L.max);const hw=v.w/2/cam.z,hh=v.h/2/cam.z;cam.x=clamp(cam.x,hw,WORLD-hw);cam.y=clamp(cam.y,hh,WORLD-hh);SC=cam.z;OX=v.x+v.w/2-cam.x*SC;OY=v.y+v.h/2-cam.y*SC;}
 const toWorld=(sx,sy)=>({x:(sx-OX)/SC,y:(sy-OY)/SC});
 function flyTo(x,y,z){fly={x,y,z:z??cam.z};}
 function zoomAt(f,sx,sy){const v=viewRect();if(sx==null){sx=v.x+v.w/2;sy=v.y+v.h/2;}applyCam();const b=toWorld(sx,sy);cam.z=clamp(cam.z*f,zLimits().min,zLimits().max);applyCam();const a=toWorld(sx,sy);cam.x+=b.x-a.x;cam.y+=b.y-a.y;applyCam();fly=null;}
