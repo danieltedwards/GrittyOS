@@ -371,7 +371,7 @@ function freshState(keep){
     isl:ISL.map(I=>({owned:I.k===0,hands:1,hold:1,hull:0,stock:0,lvl:1,charter:false,fleet:I.type==='res'?[{t:0,dir:1,load:0,sunk:0}]:[]})),
     store:Object.fromEntries(GOODS.map(g=>[g.id,0])), seen:{timber:true},
     port, flag:{built:false,cannon:1,hull:1,hp:100,x:ANCHOR.x,y:ANCHOR.y,a:0,state:'idle'},
-    auto:{}, boost:{winds:0,grog:0,overtime:0},
+    auto:{}, keep:{}, boost:{winds:0,grog:0,overtime:0},
     bounties:[], cnt:{haul:{},craft:{},sold:0,plunder:0,navy:0,flotsam:0,dig:0}, bid:0,
     life:keep?keep.life:{plunder:0,navy:0,flotsam:0,dig:0}, goals:keep?keep.goals:{},
     mapX:null, mult:'1', tab:'islands', ifilter:'mine', layout:keep?keep.layout:'auto', lastSave:Date.now(), cam:null,
@@ -383,6 +383,7 @@ let wind={a:0.6,s:0.8,target:0.6}, timers={merchant:15,navy:60,flotsam:2,storm:1
 let flash=0, BON={light:0,market:0,pearl:0,wright:0,look:0}, charted=[];
 
 /* =================== FORMULAS =================== */
+function usedBy(id){return BUILDINGS.filter(b=>b.recipes&&S.port[b.id].built&&S.port[b.id].on&&RECIPES[S.port[b.id].recipe]&&RECIPES[S.port[b.id].recipe].in[id]).map(b=>b.name);}
 function costHTML(c){return Object.entries(c).filter(([,v])=>v>0).map(([k,v])=>`<span class="reward"><img class="ic" src="${IC(k==='gold'?'coin':k)}" alt="">${fmt(v)}</span>`).join(' ');}
 function canAfford(c){return Object.entries(c).every(([k,v])=>k==='gold'?S.gold>=v:S.store[k]>=v);}
 function pay(c){if(!canAfford(c))return false;for(const[k,v]of Object.entries(c)){if(k==='gold')S.gold-=v;else S.store[k]-=v;}return true;}
@@ -474,7 +475,7 @@ function econ(dt,live){
       if(P.prog>=R.time-1e-9){addStore(P.recipe,1);S.cnt.craft[P.recipe]=(S.cnt.craft[P.recipe]||0)+1;P.active=false;P.prog=0;}
     }
   }
-  if(S.port.counting.built)for(const id in S.auto)if(S.auto[id]&&S.store[id]>0)sell(id,S.store[id]);
+  if(S.port.counting.built)for(const id in S.auto)if(S.auto[id]){const k=Math.floor(c*(S.keep[id]||0));if(S.store[id]>k)sell(id,S.store[id]-k);}
   S.pearlAcc+=BON.pearl*dt/900; if(S.pearlAcc>=1){const n=Math.floor(S.pearlAcc);S.pearls+=n;S.pearlAcc-=n;}
   S.heat=Math.max(0,S.heat-dt/8);
   const fm=flagMax(); if(S.flag.built&&S.flag.state==='idle')S.flag.hp=Math.min(fm,S.flag.hp+fm*0.02*dt);
@@ -1062,7 +1063,7 @@ let builtKey='';
 function structKey(){
   const k=[S.tab,S.mult,S.ifilter,S.isl.map(s=>(s.owned?1:0)+''+s.hull+(s.charter?1:0)).join(''),chartedCount(),BUILDINGS.map(b=>S.port[b.id].built?1:0).join(''),S.flag.built];
   if(S.tab==='islands')k.push(S.isl.map(s=>s.hands>=40?4:s.hands>=25?3:s.hands>=12?2:s.hands>=5?1:0).join(''));
-  if(S.tab==='market')k.push(merchants.map(m=>m.id+m.state).join(','),GOODS.filter(g=>S.seen[g.id]).length,S.port.counting.built);
+  if(S.tab==='market')k.push(merchants.map(m=>m.id+m.state).join(','),GOODS.filter(g=>S.seen[g.id]).length,S.port.counting.built,JSON.stringify(S.auto),JSON.stringify(S.keep));
   if(S.tab==='bounties')k.push(S.bounties.map(b=>b.id).join(','),JSON.stringify(S.goals));
   return k.join('|');
 }
@@ -1117,7 +1118,7 @@ function vMarket(){
   else h+=`<div class="card fog"><div class="bounty"><img class="ic" src="${IC('merchant')}" alt=""><div class="meta"><h3>No sails yet</h3><span class="note">A merchant ship arrives every minute or so. It pays double or more for one good, or you can raid it.</span></div></div></div>`;
   h+=`<span class="label">Your goods · tap to sell</span><div class="tiles">`;
   for(const g of GOODS.filter(g=>S.seen[g.id])){const w=merchants.some(m=>m.want===g.id&&m.state==='docked');
-    h+=`<button class="tile" data-act="open" data-arg="good:${g.id}" data-full="${g.id}">${w?'<span class="want">WANTED</span>':''}${S.auto[g.id]&&S.port.counting.built?'<span class="lv">Auto</span>':''}<img class="ic" src="${IC(g.id)}" alt=""><span class="nm" data-k="held:${g.id}"></span><span class="cs" data-k="price:${g.id}"></span></button>`;}
+    h+=`<button class="tile" data-act="open" data-arg="good:${g.id}" data-full="${g.id}">${w?'<span class="want">WANTED</span>':''}${S.auto[g.id]&&S.port.counting.built?`<span class="lv">Auto${S.keep[g.id]?' · '+Math.round(S.keep[g.id]*100)+'%':''}</span>`:''}<img class="ic" src="${IC(g.id)}" alt=""><span class="nm" data-k="held:${g.id}"></span><span class="cs" data-k="price:${g.id}"></span></button>`;}
   return h+`</div><button class="b3d gold wide" data-act="sellraw"><img class="ic" src="${IC('coin')}" alt="">Sell all raw goods</button>`;
 }
 function vFleet(){
@@ -1165,7 +1166,7 @@ const HANDBOOK=[
   ['Free ports','Big ports already have towns of their own. Sign a charter and they pay 30% more for their two favourite goods, send more merchant ships, and help you chart nearby waters.'],
   ['Exploring','The fog hides islands you haven\'t charted yet. Every island you own and every port you charter lets you see farther. Lookout Towers push the fog back even more.'],
   ['Port Ruin','Your home port. The Warehouse decides how much of each good you can hold. Workshops turn raw goods into planks, rum, rope and cannonballs that sell for more and build bigger things.'],
-  ['Selling','Tap Hold under your gold to see everything you own. Tap any good to sell some or all. Merchant ships pay two or three times the price for the one good they want, but only while docked.'],
+  ['Selling','Tap Hold under your gold to see everything you own. Tap any good to sell some or all. Merchant ships pay two or three times the price for the one good they want, but only while docked. With a Counting House you can auto-sell, and Keep in stock leaves some behind so your workshops never run dry.'],
   ['Raiding and the navy','Build the Black Ruin at the Shipyard. Tap a merchant ship and choose Raid. During a fight, tap the enemy to fire extra shots. Raids raise your Wanted level (the skulls). At 2 skulls the navy sends frigates from Fort Vigil to sink your boats. Fight them, build a Harbor Fort, or lie low until the skulls fade.'],
   ['Pearls','Pearls are rare treasure. Find them in chests, whales, bounties, goals, raids and Pearl Lagoons. Spend them on Tavern boosts. You never need real money.'],
   ['Things to tap','Crates, barrels and bottles float by. Tap them for goods and gold. Bottles hold treasure maps: find the red X and tap it six times. Whales give pearls.'],
@@ -1223,7 +1224,9 @@ function renderModal(){
     <input type="range" id="sellRange" min="0" max="1" step="1" value="0" aria-label="How many to sell">
     <div class="actions"><button class="b3d" data-act="sellq" data-arg="${a}" data-dis="sell:${a}"><span data-k="sellq:${a}"></span></button><button class="b3d gold" data-act="sellall" data-arg="${a}" data-dis="sell:${a}">Sell all</button></div>
     ${buyer?`<button class="b3d gold wide" data-act="open" data-arg="ship:${buyer.id}">Sell to ${buyer.name} instead</button>`:''}
-    ${S.port.counting.built?`<button class="b3d blue wide" data-act="auto" data-arg="${a}"><span data-k="auto:${a}"></span></button>`:'<p class="note">Build a Counting House to sell this automatically as it lands.</p>'}`;
+    ${S.port.counting.built?`<button class="b3d blue wide" data-act="auto" data-arg="${a}"><span data-k="auto:${a}"></span></button>
+    <div class="row spread"><span class="label">Keep in stock</span><div class="seg" role="group" aria-label="How much to keep when auto-selling">${[[0,'None'],[0.1,'10%'],[0.25,'25%'],[0.5,'50%'],[0.75,'75%']].map(([v,l])=>`<button data-act="keep" data-arg="${a}:${v}" aria-pressed="${(S.keep[a]||0)===v}">${l}</button>`).join('')}</div></div>
+    <p class="note" data-k="keepnote:${a}"></p>`:'<p class="note">Build a Counting House to sell this automatically as it lands.</p>'}`;
   }
   else if(k==='ship'){const m=[...merchants,...navy].find(x=>x.id==a);if(!m){closeModal();return;}
     if(m.kind==='navy')h=mhead('navy',m.name,'Navy frigate')+`<p class="desc">Hunting your boats. It sinks them and takes their cargo. Sink it for the bounty on its captain.</p>
@@ -1311,7 +1314,7 @@ function V(key){
     case 'sbar':{const P=S.port[b];return P.active?(P.prog/RECIPES[P.recipe].time*100)+'%':'0%';}
     case 'sshort':{const P=S.port[b];return !P.on?'Stopped':P.active?'Working':S.store[P.recipe]>=cap()?'<span class="warn">Full</span>':'<span class="warn">Idle</span>';}
     case 'sstat':{const P=S.port[b];if(!P.on)return 'Stopped';if(P.active)return 'Making '+GOOD[P.recipe].name;if(S.store[P.recipe]>=cap())return '<span class="warn">Warehouse full</span>';
-      return '<span class="warn">Needs '+Object.entries(RECIPES[P.recipe].in).filter(([id,q])=>S.store[id]<q).map(([id])=>GOOD[id].name).join(', ')+'</span>';}
+      {const miss=Object.entries(RECIPES[P.recipe].in).filter(([id,q])=>S.store[id]<q).map(([id])=>id),sold=miss.filter(id=>S.port.counting.built&&S.auto[id]&&!S.keep[id]);if(!miss.length)return 'Starting the next batch';return '<span class="warn">Needs '+miss.map(id=>GOOD[id].name).join(', ')+(sold.length?' (auto-sell is selling it all: set Keep in stock in the Market)':'')+'</span>';}}
     case 'srate':{const P=S.port[b];return (RECIPES[P.recipe].time/shopSpeed(b)).toFixed(1)+'s each';}
     case 'ton':return S.port[b].on?'Stop work':'Start work';
     case 'scost':return costHTML(shopCost(b));
@@ -1327,6 +1330,7 @@ function V(key){
     case 'price':return fmt(price(b))+' ea';
     case 'sellq':{const r=$('sellRange'),q=r?+r.value:0;return q>0?`Sell ${fmt(q)} for ${fmt(q*price(b))}`:'Drag to choose';}
     case 'auto':return S.auto[b]?'Auto-sell is ON':'Auto-sell is off';
+    case 'keepnote':{const k=S.keep[b]||0,u=usedBy(b);return (k?`Auto-sell leaves ${fmt(Math.floor(cap()*k))} in the warehouse and sells the rest.`:'Auto-sell sells every last one.')+(u.length?` Your ${u.join(' and ')} ${u.length>1?'use':'uses'} it${k?', so it keeps working.':'. <span class="warn">Keep some in stock or it will sit idle.</span>'}`:'');}
     case 'fstate':return ({idle:'At anchor',sailing:'Under sail',battle:'In battle!',returning:'Coming home',limping:'Limping home'})[S.flag.state]+' · hull '+fmt(S.flag.hp)+' / '+fmt(flagMax());
     case 'fbar':return (S.flag.hp/flagMax()*100)+'%';
     case 'fcl':return 'L'+S.flag.cannon; case 'fhl':return 'L'+S.flag.hull;
@@ -1434,7 +1438,8 @@ const ACT={
   sellq:id=>{const r=$('sellRange'),q=r?+r.value:0;const v=sell(id,q);if(v>0){toast(`Sold ${fmt(q)} ${GOOD[id].name} for ${fmt(v)} gold.`);SFX.coin();}if(r){r.max=Math.floor(S.store[id]);r.value=Math.floor(S.store[id]/2);}},
   sellall:id=>{const q=S.store[id],v=sell(id,q);if(v>0){toast(`Sold ${fmt(q)} ${GOOD[id].name} for ${fmt(v)} gold.`);SFX.coin();}},
   sellraw:()=>{let v=0;GOODS.filter(g=>g.raw).forEach(g=>v+=sell(g.id,S.store[g.id]));if(v>0){toast(`The fence paid ${fmt(v)} gold for your raw goods.`);SFX.coin();}},
-  auto:id=>{S.auto[id]=!S.auto[id];SFX.tap();},
+  auto:id=>{S.auto[id]=!S.auto[id];if(S.auto[id]&&S.keep[id]==null&&usedBy(id).length){S.keep[id]=0.25;toast(`Auto-sell on. Keeping 25% of the ${GOOD[id].name} for your ${usedBy(id).join(' and ')}.`);}SFX.tap();renderModal();},
+  keep:arg=>{const[id,v]=arg.split(':');S.keep[id]=+v;SFX.tap();renderModal();},
   trade:id=>{const m=merchants.find(x=>x.id==id);if(m&&m.state==='docked'){const q=Math.floor(Math.min(S.store[m.want],m.limit-m.sold));const v=sell(m.want,q,m.mult);m.sold+=q;if(v>0){toast(`${m.name} paid ${fmt(v)} gold for ${fmt(q)} ${GOOD[m.want].name}!`);SFX.coin();}}},
   raid:id=>raid([...merchants,...navy].find(x=>x.id==id)),
   buildflag:()=>{if(pay(FLAG_COST)){S.flag.built=true;S.flag.hp=flagMax();SFX.fanfare();toast('The Black Ruin slides down the slipway. Time to go raiding!');fillBounties();build();}},
