@@ -1,0 +1,612 @@
+<title>Driftworks</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* Layout: live orbital map of the mining system on the left, the station's operations console on the right; stacks on phones. */
+:root{
+  --void:#0a0e16; --hull:#111824; --hull-2:#172030; --line:#26324a;
+  --text:#dde5ef; --muted:#8a97ab; --brass:#e3a84e; --brass-ink:#1b1305;
+  --signal:#62d2c3; --warn:#e5735f;
+  --f-display:"Chakra Petch","Segoe UI",system-ui,sans-serif;
+  --f-body:"IBM Plex Sans",system-ui,-apple-system,sans-serif;
+  --f-mono:"IBM Plex Mono",ui-monospace,Menlo,monospace;
+  color-scheme:dark;
+}
+html,body{height:100%}
+body{background:var(--void);color:var(--text);font-family:var(--f-body);font-size:14px;line-height:1.45}
+*{box-sizing:border-box}
+button{font:inherit;color:inherit}
+button:focus-visible,select:focus-visible{outline:2px solid var(--brass);outline-offset:2px}
+.app{height:100%;display:grid;grid-template-rows:auto minmax(0,1fr);gap:12px;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:12px}
+header{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}
+.brand{font-family:var(--f-display);font-weight:700;font-size:22px;letter-spacing:.06em;text-transform:uppercase}
+.brand span{color:var(--brass)}
+.stats{display:flex;gap:20px;flex-wrap:wrap;align-items:baseline}
+.stat{display:flex;flex-direction:column}
+.stat small{font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.stat b{font-family:var(--f-mono);font-weight:600;font-size:20px;font-variant-numeric:tabular-nums}
+.stat b.cr{color:var(--brass)}
+.stat b.dust{color:#c8b6ff}
+main{display:grid;grid-template-columns:minmax(0,1fr) 440px;gap:12px;min-height:0}
+.map{position:relative;border:1px solid var(--line);border-radius:6px;overflow:hidden;background:radial-gradient(ellipse at center,#121a2b 0%,var(--void) 70%);min-height:0}
+.map canvas{display:block;width:100%;height:100%;cursor:crosshair}
+.map .hint{position:absolute;left:12px;bottom:10px;font-size:12px;color:var(--muted);pointer-events:none}
+.console{display:flex;flex-direction:column;min-height:0;border:1px solid var(--line);border-radius:6px;background:var(--hull)}
+.tabs{display:flex;border-bottom:1px solid var(--line);overflow-x:auto}
+.tabs button{flex:1;background:none;border:0;padding:11px 8px;font-family:var(--f-display);font-weight:600;font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);cursor:pointer;border-bottom:2px solid transparent;white-space:nowrap}
+.tabs button[aria-selected="true"]{color:var(--text);border-bottom-color:var(--brass)}
+.tabs button .dot{display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--brass);margin-left:5px;vertical-align:middle}
+.panel{overflow-y:auto;padding:14px;display:flex;flex-direction:column;gap:12px;min-height:0;flex:1}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.spread{justify-content:space-between}
+.label{font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.mono{font-family:var(--f-mono);font-variant-numeric:tabular-nums}
+.card{background:var(--hull-2);border:1px solid var(--line);border-radius:6px;padding:12px;display:flex;flex-direction:column;gap:10px}
+.card h3{margin:0;font-family:var(--f-display);font-size:17px;font-weight:600;letter-spacing:.03em}
+.card.locked{opacity:.55}
+.chip{display:inline-flex;align-items:center;gap:5px;font-size:12px;color:var(--muted)}
+.sw{width:9px;height:9px;transform:rotate(45deg);border-radius:1px;flex:none}
+.grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.btn{background:var(--hull);border:1px solid var(--line);border-radius:5px;padding:7px 9px;cursor:pointer;display:flex;flex-direction:column;align-items:flex-start;gap:1px;text-align:left;min-width:0}
+.btn:hover:not(:disabled){border-color:var(--brass)}
+.btn:disabled{cursor:not-allowed;opacity:.5}
+.btn .t{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.btn .v{font-family:var(--f-mono);font-size:13px}
+.btn .c{font-family:var(--f-mono);font-size:12px;color:var(--brass)}
+.primary{background:var(--brass);color:var(--brass-ink);border:0;border-radius:5px;padding:9px 14px;font-family:var(--f-display);font-weight:700;letter-spacing:.06em;text-transform:uppercase;cursor:pointer}
+.primary:disabled{opacity:.45;cursor:not-allowed}
+.ghost{background:none;border:1px solid var(--line);border-radius:5px;padding:6px 10px;cursor:pointer;font-size:12px}
+.ghost:hover:not(:disabled){border-color:var(--brass)}
+.ghost:disabled{opacity:.45;cursor:not-allowed}
+.ghost[aria-pressed="true"]{background:var(--brass);color:var(--brass-ink);border-color:var(--brass)}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:5px;overflow:hidden}
+.seg button{background:none;border:0;padding:5px 10px;cursor:pointer;font-family:var(--f-mono);font-size:12px;color:var(--muted)}
+.seg button[aria-pressed="true"]{background:var(--brass);color:var(--brass-ink)}
+.kv{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.kv div{display:flex;flex-direction:column}
+.kv b{font-family:var(--f-mono);font-weight:500;font-size:13px;font-variant-numeric:tabular-nums}
+.bar{height:6px;background:var(--void);border-radius:3px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--signal);width:0}
+table{width:100%;border-collapse:collapse}
+th{font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);font-weight:500;text-align:right;padding:4px 4px 6px}
+th:first-child,td:first-child{text-align:left}
+td{padding:6px 4px;border-top:1px solid var(--line);text-align:right;font-family:var(--f-mono);font-size:13px;font-variant-numeric:tabular-nums}
+td.name{font-family:var(--f-body)}
+td .row{justify-content:flex-end;flex-wrap:nowrap;gap:4px}
+.up{color:var(--signal)} .down{color:var(--warn)}
+select{background:var(--hull);color:var(--text);border:1px solid var(--line);border-radius:5px;padding:6px 8px;font:inherit;max-width:100%}
+.note{color:var(--muted);font-size:13px;margin:0;max-width:62ch}
+.banner{border:1px dashed var(--line);border-radius:6px;padding:10px 12px;display:flex;gap:16px;flex-wrap:wrap;font-size:13px}
+.tech{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;align-items:center}
+.tech .d{grid-column:1;color:var(--muted);font-size:12.5px}
+.tech .own{color:var(--signal);font-family:var(--f-mono);font-size:12px}
+.toasts{position:fixed;right:max(16px,env(safe-area-inset-right,0px));bottom:calc(16px + env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;gap:6px;z-index:20;pointer-events:none}
+.toast{background:var(--hull-2);border:1px solid var(--brass);border-radius:5px;padding:8px 12px;font-size:13px;animation:tin .25s ease-out}
+@keyframes tin{from{transform:translateY(8px);opacity:0}to{transform:none;opacity:1}}
+.modal{position:fixed;inset:0;background:rgba(5,8,14,.72);display:grid;place-items:center;z-index:30;padding:16px}
+.modal .card{max-width:420px;width:100%}
+.modal h2{margin:0;font-family:var(--f-display);font-size:22px}
+@media (max-width:860px){
+  .app{height:auto;grid-template-rows:auto auto}
+  main{grid-template-columns:minmax(0,1fr)}
+  .map{height:min(46vh,380px);min-height:260px}
+  .console{min-height:520px}
+  .panel{overflow:visible}
+}
+@media (max-width:420px){ .kv{grid-template-columns:repeat(2,minmax(0,1fr))} .stat b{font-size:17px} }
+@media (prefers-reduced-motion:reduce){ .toast{animation:none} }
+</style>
+
+<div class="app">
+  <header>
+    <div class="brand">Drift<span>works</span></div>
+    <div class="stats">
+      <div class="stat"><small>Credits</small><b class="cr" id="hCredits">¢0</b></div>
+      <div class="stat"><small>Income</small><b id="hRate">¢0/s</b></div>
+      <div class="stat"><small>Stardust</small><b class="dust" id="hDust">0</b></div>
+    </div>
+  </header>
+  <main>
+    <div class="map"><canvas id="map" aria-label="Orbital map of your mining system"></canvas><div class="hint">Tap a planet you own to overdrive its drills</div></div>
+    <section class="console">
+      <nav class="tabs" role="tablist" id="tabs"></nav>
+      <div class="panel" id="panel"></div>
+    </section>
+  </main>
+</div>
+<div class="toasts" id="toasts"></div>
+<div id="modal"></div>
+
+<script>
+'use strict';
+/* ---------- Data ---------- */
+const ITEMS = [
+  {id:'slag', name:'Slag Iron',      kind:'ore',  price:1,    color:'#9aa3ad'},
+  {id:'cupr', name:'Cuprite',        kind:'ore',  price:3,    color:'#d9774a'},
+  {id:'glim', name:'Glimmer Quartz', kind:'ore',  price:8,    color:'#c9b8f0'},
+  {id:'heli', name:'Helion Ice',     kind:'ore',  price:20,   color:'#8fd8f0'},
+  {id:'embr', name:'Ember Garnet',   kind:'ore',  price:60,   color:'#f0525a'},
+  {id:'null', name:'Null Ore',       kind:'ore',  price:200,  color:'#7a6cff'},
+  {id:'plate',name:'Iron Plate',     kind:'part', price:14,   color:'#c3ccd6'},
+  {id:'wire', name:'Copper Wire',    kind:'part', price:38,   color:'#f09a5e'},
+  {id:'lens', name:'Quartz Lens',    kind:'part', price:90,   color:'#ddd0ff'},
+  {id:'cell', name:'Coolant Cell',   kind:'part', price:240,  color:'#a6ecff'},
+  {id:'core', name:'Ember Core',     kind:'part', price:950,  color:'#ff7a6e'},
+  {id:'lattice',name:'Null Lattice', kind:'part', price:4800, color:'#a497ff'},
+];
+const ITEM = Object.fromEntries(ITEMS.map(i=>[i.id,i]));
+const RECIPES = [
+  {out:'plate',  in:{slag:6},               time:8},
+  {out:'wire',   in:{cupr:6},               time:10},
+  {out:'lens',   in:{glim:5},               time:14},
+  {out:'cell',   in:{heli:4, wire:1},       time:20},
+  {out:'core',   in:{embr:4, lens:2},       time:30},
+  {out:'lattice',in:{null:3, core:1, cell:2},time:60},
+];
+const RECIPE = Object.fromEntries(RECIPES.map(r=>[r.out,r]));
+const PLANETS = [
+  {name:'Kessa',        dist:1.0,  cost:0,     rate:1,   ores:{slag:1},                  c1:'#a39a8c', c2:'#3c372f', size:11},
+  {name:'Varn',         dist:1.35, cost:150,   rate:1.6, ores:{slag:.6,cupr:.4},         c1:'#d0875a', c2:'#4d2818', size:12},
+  {name:'Odile',        dist:1.7,  cost:2000,  rate:2.2, ores:{cupr:.5,glim:.5},         c1:'#c3b0e2', c2:'#3f3256', size:13},
+  {name:'Mirrow',       dist:2.1,  cost:25e3,  rate:3,   ores:{glim:.4,heli:.6},         c1:'#a8dff0', c2:'#254a57', size:14},
+  {name:'Cinder Reach', dist:2.5,  cost:3.2e5, rate:4,   ores:{heli:.3,embr:.7},         c1:'#ea7158', c2:'#4e1714', size:15},
+  {name:'Halcyon',      dist:2.9,  cost:4.5e6, rate:6,   ores:{embr:.5,null:.5},         c1:'#dc98b8', c2:'#3f1c37', size:15},
+  {name:'Umbral',       dist:3.3,  cost:7e7,   rate:8,   ores:{null:1},                  c1:'#7b6ee0', c2:'#17133a', size:16},
+  {name:'Ninefold',     dist:3.8,  cost:1.2e9, rate:14,  ores:{slag:.1,cupr:.1,glim:.15,heli:.2,embr:.2,null:.25}, c1:'#efd690', c2:'#4f411a', size:18},
+];
+const TECHS = [
+  {id:'broker',  name:'Brokerage Uplink',   cost:400,   desc:'Unlocks auto-sell in the market.'},
+  {id:'bits',    name:'Fracture Bits',      cost:3000,  desc:'Drill output +25% on every planet.'},
+  {id:'ion',     name:'Ion Thrusters',      cost:8000,  desc:'Freighter speed +25%.'},
+  {id:'hold',    name:'Compression Holds',  cost:15e3,  desc:'Freighter cargo +30%.'},
+  {id:'bellows', name:'Furnace Bellows',    cost:3e4,   desc:'Refinery lines work 40% faster.'},
+  {id:'charter', name:'Guild Charter',      cost:6e4,   desc:'Sale prices +15%.'},
+  {id:'survey',  name:'Deep Core Survey',   cost:4e5,   desc:'Drill output +50%.', req:'bits'},
+  {id:'night',   name:'Night Shift Crews',  cost:1.5e6, desc:'Offline production lasts 24 h instead of 8 h.'},
+  {id:'fold',    name:'Fold Lanes',         cost:6e6,   desc:'Freighter speed ×1.75.', req:'ion'},
+  {id:'arc',     name:'Arc Smelters',       cost:2e7,   desc:'Refinery speed ×2.', req:'bellows'},
+  {id:'cartel',  name:'Outer Rim Cartel',   cost:1.2e8, desc:'Sale prices +40%.', req:'charter'},
+  {id:'mega',    name:'Megafreighters',     cost:5e8,   desc:'Freighter cargo ×2.', req:'hold'},
+  {id:'gravity', name:'Gravity Drills',     cost:1e9,   desc:'Drill output ×2.', req:'survey'},
+];
+const LINE_COSTS = [0, 4000, 6e4, 1.2e6, 2.5e7, 5e8];
+const SAVE_KEY = 'driftworks-save-v1';
+const DEMAND_PERIOD = 150;
+
+/* ---------- State ---------- */
+function freshState(dust=0, dustSpent=0){
+  return {
+    credits:0, runEarned:0, totalEarned:0, dust, relocations:dustSpent,
+    planets: PLANETS.map((p,i)=>({owned:i===0, drill:1, ship:1, cargo:1, stock:0, phase:0, load:0, boost:0})),
+    res: Object.fromEntries(ITEMS.map(i=>[i.id,0])),
+    seen: {slag:true},
+    lines: [{recipe:'plate', prog:0, active:false}],
+    tech: {}, auto: {},
+    demand: {up:null, down:null, t:30},
+    mult: '1', tab:'planets', lastSave: Date.now(),
+  };
+}
+let S = freshState();
+
+/* ---------- Formulas ---------- */
+const has = id => !!S.tech[id];
+const dustMult = () => 1 + 0.1*S.dust;
+const mineMult = () => (has('bits')?1.25:1)*(has('survey')?1.5:1)*(has('gravity')?2:1)*dustMult();
+const speedMult = () => (has('ion')?1.25:1)*(has('fold')?1.75:1);
+const cargoMult = () => (has('hold')?1.3:1)*(has('mega')?2:1);
+const refineMult = () => (has('bellows')?1.4:1)*(has('arc')?2:1);
+const priceMult = () => (has('charter')?1.15:1)*(has('cartel')?1.4:1)*dustMult();
+const offlineCap = () => has('night') ? 86400 : 28800;
+
+const upBase = i => Math.max(8, PLANETS[i].cost*0.06);
+const UPG = {
+  drill:{label:'Drill', g:1.17, k:1.0},
+  ship: {label:'Freighter', g:1.19, k:1.4},
+  cargo:{label:'Cargo', g:1.18, k:1.2},
+};
+const upCost = (kind,i,lvl) => upBase(i)*UPG[kind].k*Math.pow(UPG[kind].g, lvl-1);
+function mineRate(i){ const p=S.planets[i], P=PLANETS[i]; return P.rate*p.drill*Math.pow(1.05,p.drill-1)*mineMult()*(p.boost>0?2:1); }
+function tripTime(i){ const p=S.planets[i]; return PLANETS[i].dist*14/((1+0.18*(p.ship-1))*speedMult()); }
+function cargoCap(i){ const p=S.planets[i]; return PLANETS[i].rate*12*(1+0.3*(p.cargo-1))*Math.pow(1.04,p.cargo-1)*cargoMult(); }
+function haul(i){ return cargoCap(i)/tripTime(i); }
+function demandMult(id){ return S.demand.up===id?1.6 : S.demand.down===id?0.6 : 1; }
+function price(id){ return ITEM[id].price*priceMult()*demandMult(id); }
+function dustFor(earned){ return Math.floor(Math.sqrt(earned/1e6)); }
+
+function bulk(kind,i){
+  const lvl = S.planets[i][kind];
+  let n=0, cost=0;
+  if(S.mult==='max'){
+    while(n<500){ const c=upCost(kind,i,lvl+n); if(cost+c>S.credits) break; cost+=c; n++; }
+    if(n===0){ return {n:1, cost:upCost(kind,i,lvl)}; }
+    return {n,cost};
+  }
+  const want = +S.mult;
+  for(;n<want;n++) cost+=upCost(kind,i,lvl+n);
+  return {n,cost};
+}
+
+/* ---------- Simulation ---------- */
+let incomeWindow = 0, incomeRate = 0;
+function earn(x){ S.credits+=x; S.runEarned+=x; S.totalEarned+=x; incomeWindow+=x; }
+function sell(id, qty){
+  qty = Math.min(qty, S.res[id]); if(qty<=0) return 0;
+  const v = qty*price(id); S.res[id]-=qty; earn(v); return v;
+}
+function addRes(id, q){ S.res[id]+=q; if(q>0 && !S.seen[id]){ S.seen[id]=true; } }
+
+function tick(dt){
+  S.planets.forEach((p,i)=>{
+    if(!p.owned) return;
+    p.stock += mineRate(i)*dt;
+    if(p.boost>0) p.boost=Math.max(0,p.boost-dt);
+    let adv = dt/tripTime(i);
+    while(adv>0){
+      const target = p.phase<0.5 ? 0.5 : 1;
+      const step = Math.min(adv, target-p.phase);
+      p.phase += step; adv -= step;
+      if(p.phase>=0.5 && p.phase-step<0.5){ p.load = Math.min(cargoCap(i), p.stock); p.stock -= p.load; }
+      if(p.phase>=1){
+        for(const [id,w] of Object.entries(PLANETS[i].ores)) addRes(id, p.load*w);
+        p.load=0; p.phase=0;
+      }
+    }
+  });
+  const rm = refineMult();
+  for(const L of S.lines){
+    if(!L.recipe) continue;
+    const R = RECIPE[L.recipe]; let t = dt*rm;
+    while(t>0){
+      if(!L.active){
+        if(!Object.entries(R.in).every(([id,q])=>S.res[id]>=q)) break;
+        for(const [id,q] of Object.entries(R.in)) S.res[id]-=q;
+        L.active=true; L.prog=0;
+      }
+      const need = R.time-L.prog, s=Math.min(t,need);
+      L.prog+=s; t-=s;
+      if(L.prog>=R.time-1e-9){ addRes(R.out,1); L.active=false; L.prog=0; }
+    }
+  }
+  if(has('broker')) for(const id in S.auto) if(S.auto[id] && S.res[id]>0) sell(id, S.res[id]);
+  S.demand.t -= dt;
+  if(S.demand.t<=0){ rollDemand(); }
+}
+function rollDemand(){
+  const pool = ITEMS.filter(i=>S.seen[i.id]).map(i=>i.id);
+  S.demand.t = DEMAND_PERIOD;
+  if(pool.length<2){ S.demand.up=null; S.demand.down=null; return; }
+  const up = pool[Math.floor(Math.random()*pool.length)];
+  let down; do{ down = pool[Math.floor(Math.random()*pool.length)]; }while(down===up);
+  S.demand.up=up; S.demand.down=down;
+}
+
+/* ---------- Save / load ---------- */
+function save(){ S.lastSave=Date.now(); try{ localStorage.setItem(SAVE_KEY, JSON.stringify(S)); }catch(e){} }
+function merge(saved){
+  const base = freshState();
+  const s = Object.assign(base, saved);
+  s.planets = PLANETS.map((_,i)=>Object.assign(freshState().planets[i], (saved.planets||[])[i]||{}));
+  s.res = Object.assign(freshState().res, saved.res||{});
+  return s;
+}
+function load(){
+  try{ const raw=localStorage.getItem(SAVE_KEY); if(raw) S = merge(JSON.parse(raw)); }catch(e){ S=freshState(); }
+}
+function catchUp(){
+  const away = Math.min(offlineCap(), Math.max(0,(Date.now()-S.lastSave)/1000));
+  if(away<30) return;
+  const before = {credits:S.credits, res:{...S.res}};
+  const steps = Math.floor(away);
+  for(let k=0;k<steps;k++) tick(1);
+  const gained = ITEMS.map(i=>({i, q:S.res[i.id]-before.res[i.id]})).filter(x=>x.q>=1);
+  showAway(away, S.credits-before.credits, gained);
+}
+
+/* ---------- Formatting ---------- */
+const SUF=['','K','M','B','T','Qa','Qi','Sx','Sp','Oc','No','Dc'];
+function fmt(n){
+  if(!isFinite(n)) return '∞';
+  if(n<0) return '-'+fmt(-n);
+  if(n<1000) return n<100 && n%1 ? (Math.floor(n*10)/10).toString() : Math.floor(n).toString();
+  const e = Math.min(SUF.length-1, Math.floor(Math.log10(n)/3));
+  const v = n/Math.pow(1000,e);
+  return (v<10?v.toFixed(2):v<100?v.toFixed(1):Math.floor(v)) + SUF[e];
+}
+const cr = n => '¢'+fmt(n);
+function dur(s){ s=Math.floor(s); const h=Math.floor(s/3600), m=Math.floor(s%3600/60), x=s%60; return h? `${h}h ${m}m` : m? `${m}m ${String(x).padStart(2,'0')}s` : `${x}s`; }
+const sw = id => `<span class="sw" style="background:${ITEM[id].color}"></span>`;
+
+/* ---------- UI ---------- */
+const TABS = [['planets','Planets'],['refinery','Refinery'],['market','Market'],['research','Research'],['relocate','Relocate']];
+const $panel = document.getElementById('panel'), $tabs = document.getElementById('tabs');
+let builtKey = '';
+
+function renderTabs(){
+  $tabs.innerHTML = TABS.map(([k,l])=>`<button role="tab" id="tab-${k}" aria-selected="${S.tab===k}" data-tab="${k}">${l}${k==='relocate'&&dustFor(S.runEarned)>0?'<span class="dot"></span>':''}</button>`).join('');
+}
+function structKey(){
+  return [S.tab, S.planets.map(p=>p.owned?1:0).join(''), S.lines.length, Object.keys(S.tech).length, Object.keys(S.seen).length, has('broker'), S.mult, S.dust].join('|');
+}
+function build(){
+  builtKey = structKey(); renderTabs();
+  $panel.innerHTML = ({planets:buildPlanets, refinery:buildRefinery, market:buildMarket, research:buildResearch, relocate:buildRelocate})[S.tab]();
+  update();
+}
+
+function buildPlanets(){
+  const next = S.planets.findIndex(p=>!p.owned);
+  let h = `<div class="row spread"><span class="label">Upgrade amount</span><div class="seg" role="group" aria-label="Upgrade amount">${['1','10','max'].map(m=>`<button data-mult="${m}" aria-pressed="${S.mult===m}">${m==='max'?'Max':'×'+m}</button>`).join('')}</div></div>`;
+  S.planets.forEach((p,i)=>{
+    const P = PLANETS[i];
+    const ores = Object.keys(P.ores).map(id=>`<span class="chip">${sw(id)}${ITEM[id].name}</span>`).join('');
+    if(p.owned){
+      h += `<div class="card"><div class="row spread"><h3>${P.name}</h3><span class="mono label">${P.dist.toFixed(2)} AU</span></div>
+      <div class="row">${ores}</div>
+      <div class="kv">
+        <div><span class="label">Mining</span><b data-k="rate:${i}"></b></div>
+        <div><span class="label">Hauling</span><b data-k="haul:${i}"></b></div>
+        <div><span class="label">Round trip</span><b data-k="trip:${i}"></b></div>
+        <div><span class="label">Stockpile</span><b data-k="stock:${i}"></b></div>
+      </div>
+      <div class="grid3">${Object.keys(UPG).map(k=>`<button class="btn" data-up="${k}:${i}"><span class="t">${UPG[k].label} <span data-k="lvl:${k}:${i}"></span></span><span class="v" data-k="eff:${k}:${i}"></span><span class="c" data-k="cost:${k}:${i}"></span></button>`).join('')}</div></div>`;
+    } else if(i===next){
+      h += `<div class="card"><div class="row spread"><h3>${P.name}</h3><span class="mono label">${P.dist.toFixed(2)} AU</span></div>
+      <div class="row">${ores}</div>
+      <p class="note">Base drill output ${fmt(P.rate)}/s. Farther out means longer freighter trips.</p>
+      <button class="primary" data-buyplanet="${i}">Claim for ${cr(P.cost)}</button></div>`;
+    } else {
+      h += `<div class="card locked"><div class="row spread"><h3>Uncharted body</h3><span class="mono label">${P.dist.toFixed(2)} AU</span></div><p class="note">Claim ${PLANETS[i-1].name} first.</p></div>`;
+    }
+  });
+  return h;
+}
+
+function buildRefinery(){
+  const opts = cur => `<option value="">Idle</option>` + RECIPES.map(r=>`<option value="${r.out}" ${cur===r.out?'selected':''}>${ITEM[r.out].name}</option>`).join('');
+  let h = `<p class="note">Each line repeats its recipe while the inputs are in your hold. Parts sell for more than the ore that goes into them.</p>`;
+  S.lines.forEach((L,j)=>{
+    h += `<div class="card"><div class="row spread"><span class="label">Line ${j+1}</span><select id="line-${j}" data-line="${j}" aria-label="Recipe for line ${j+1}">${opts(L.recipe)}</select></div>
+    <div class="bar"><i data-k="lbar:${j}"></i></div><div class="row spread"><span class="note" data-k="lstat:${j}"></span><span class="mono note" data-k="ltime:${j}"></span></div></div>`;
+  });
+  if(S.lines.length<LINE_COSTS.length){
+    h += `<button class="primary" data-buyline="1">Build line ${S.lines.length+1} · <span data-k="linecost"></span></button>`;
+  }
+  h += `<div class="card"><span class="label">Recipes</span><div style="overflow-x:auto"><table><thead><tr><th>Output</th><th>Inputs</th><th>Time</th><th>Value</th></tr></thead><tbody>
+    ${RECIPES.map(r=>`<tr><td class="name"><span class="chip" style="color:var(--text)">${sw(r.out)}${ITEM[r.out].name}</span></td><td>${Object.entries(r.in).map(([id,q])=>`${q} ${ITEM[id].name}`).join(' + ')}</td><td data-k="rtime:${r.out}"></td><td data-k="price:${r.out}"></td></tr>`).join('')}
+  </tbody></table></div></div>`;
+  return h;
+}
+
+function buildMarket(){
+  const items = ITEMS.filter(i=>S.seen[i.id]);
+  let h = `<div class="banner"><span><span class="label">Demand spike</span><br><b class="up" data-k="dup"></b></span><span><span class="label">Glut</span><br><b class="down" data-k="ddown"></b></span><span><span class="label">Next shift</span><br><b class="mono" data-k="dtime"></b></span></div>
+  <div class="row"><button class="ghost" data-sellkind="ore">Sell all ore</button><button class="ghost" data-sellkind="part">Sell all parts</button></div>
+  <div style="overflow-x:auto"><table><thead><tr><th>Item</th><th>Held</th><th>Price</th><th>Sell</th></tr></thead><tbody>`;
+  for(const it of items){
+    h += `<tr><td class="name"><span class="chip" style="color:var(--text)">${sw(it.id)}${it.name}</span></td><td data-k="held:${it.id}"></td><td data-k="mprice:${it.id}"></td>
+    <td><div class="row"><button class="ghost" data-sell="${it.id}:half">½</button><button class="ghost" data-sell="${it.id}:all">All</button>${has('broker')?`<button class="ghost" data-auto="${it.id}" aria-pressed="${!!S.auto[it.id]}" title="Auto-sell">Auto</button>`:''}</div></td></tr>`;
+  }
+  h += `</tbody></table></div>`;
+  if(!has('broker')) h += `<p class="note">Research Brokerage Uplink to sell items automatically as they arrive.</p>`;
+  return h;
+}
+
+function buildResearch(){
+  return `<p class="note">One-time upgrades for the whole operation. Relocating resets research.</p>` + TECHS.map(t=>{
+    const owned = has(t.id), locked = t.req && !has(t.req);
+    return `<div class="card tech"><h3>${t.name}</h3>${owned?`<span class="own">Installed</span>`:`<button class="primary" data-tech="${t.id}" ${locked?'disabled':''}>${cr(t.cost)}</button>`}
+    <span class="d">${t.desc}${locked?` Requires ${TECHS.find(x=>x.id===t.req).name}.`:''}</span></div>`;
+  }).join('');
+}
+
+let confirmRelocate = false, confirmWipe = false;
+function buildRelocate(){
+  return `<div class="card"><h3>Relocate the station</h3>
+  <p class="note">Pack up and move to a fresh system. You lose credits, planets, cargo, refinery lines and research. You keep Stardust, and each grain adds 10% to drill output and sale prices for good.</p>
+  <div class="kv"><div><span class="label">Earned this run</span><b data-k="run"></b></div><div><span class="label">Stardust held</span><b data-k="dust"></b></div><div><span class="label">On relocation</span><b data-k="pend" class="up"></b></div><div><span class="label">Next grain at</span><b data-k="nextd"></b></div></div>
+  <button class="primary" data-relocate="1" id="relocateBtn"></button></div>
+  <div class="card"><span class="label">Records</span><div class="kv"><div><span class="label">All-time credits</span><b data-k="total"></b></div><div><span class="label">Relocations</span><b>${S.relocations}</b></div><div><span class="label">Bonus now</span><b>+${Math.round(S.dust*10)}%</b></div><div><span class="label">Offline cap</span><b>${has('night')?'24 h':'8 h'}</b></div></div>
+  <button class="ghost" data-wipe="1" id="wipeBtn"></button></div>`;
+}
+
+function V(k){
+  const [a,b,c] = k.split(':');
+  switch(a){
+    case 'rate': return fmt(mineRate(+b))+'/s';
+    case 'haul': return fmt(haul(+b))+'/s';
+    case 'trip': return tripTime(+b).toFixed(1)+'s';
+    case 'stock': return fmt(S.planets[+b].stock);
+    case 'lvl': return 'L'+S.planets[+c][b];
+    case 'eff': { const i=+c, p=S.planets[i], n=bulk(b,i).n;
+      if(b==='drill') return '+'+fmt(PLANETS[i].rate*mineMult()*((p.drill+n)*Math.pow(1.05,p.drill+n-1)-p.drill*Math.pow(1.05,p.drill-1)))+'/s';
+      if(b==='ship') return '→ '+(PLANETS[i].dist*14/((1+0.18*(p.ship+n-1))*speedMult())).toFixed(1)+'s';
+      return fmt(cargoCap(i))+' cap'; }
+    case 'cost': { const r=bulk(b,+c); return (r.n>1?'×'+r.n+' ':'')+cr(r.cost); }
+    case 'lbar': { const L=S.lines[+b]; return L.recipe&&L.active ? (L.prog/RECIPE[L.recipe].time*100)+'%' : '0%'; }
+    case 'lstat': { const L=S.lines[+b]; if(!L.recipe) return 'Idle'; if(L.active) return 'Making '+ITEM[L.recipe].name;
+      const miss = Object.entries(RECIPE[L.recipe].in).filter(([id,q])=>S.res[id]<q).map(([id])=>ITEM[id].name);
+      return 'Waiting for '+miss.join(', '); }
+    case 'ltime': { const L=S.lines[+b]; return L.recipe ? (RECIPE[L.recipe].time/refineMult()).toFixed(1)+'s each' : ''; }
+    case 'linecost': return cr(LINE_COSTS[S.lines.length]);
+    case 'rtime': return (RECIPE[b].time/refineMult()).toFixed(1)+'s';
+    case 'price': return cr(price(b));
+    case 'held': return fmt(S.res[b]);
+    case 'mprice': { const d=demandMult(b); return `<span class="${d>1?'up':d<1?'down':''}">${cr(price(b))}</span>`; }
+    case 'dup': return S.demand.up? ITEM[S.demand.up].name+' ×1.6' : 'None yet';
+    case 'ddown': return S.demand.down? ITEM[S.demand.down].name+' ×0.6' : 'None yet';
+    case 'dtime': return dur(S.demand.t);
+    case 'run': return cr(S.runEarned);
+    case 'dust': return fmt(S.dust);
+    case 'pend': return '+'+fmt(dustFor(S.runEarned));
+    case 'nextd': { const d=dustFor(S.runEarned)+1; return cr(d*d*1e6); }
+    case 'total': return cr(S.totalEarned);
+  }
+  return '';
+}
+function update(){
+  document.getElementById('hCredits').textContent = cr(S.credits);
+  document.getElementById('hRate').textContent = cr(incomeRate)+'/s';
+  document.getElementById('hDust').textContent = fmt(S.dust);
+  $panel.querySelectorAll('[data-k]').forEach(el=>{
+    const v = V(el.dataset.k);
+    if(el.dataset.k.startsWith('lbar')) el.style.width=v;
+    else if(el.innerHTML!==v) el.innerHTML=v;
+  });
+  $panel.querySelectorAll('[data-up]').forEach(el=>{ const [k,i]=el.dataset.up.split(':'); el.disabled = bulk(k,+i).cost>S.credits; });
+  $panel.querySelectorAll('[data-buyplanet]').forEach(el=>{ el.disabled = PLANETS[+el.dataset.buyplanet].cost>S.credits; });
+  $panel.querySelectorAll('[data-buyline]').forEach(el=>{ el.disabled = LINE_COSTS[S.lines.length]>S.credits; });
+  $panel.querySelectorAll('[data-tech]').forEach(el=>{ const t=TECHS.find(x=>x.id===el.dataset.tech); el.disabled = (t.req&&!has(t.req)) || t.cost>S.credits; });
+  $panel.querySelectorAll('[data-sell]').forEach(el=>{ el.disabled = S.res[el.dataset.sell.split(':')[0]]<1; });
+  const rb = document.getElementById('relocateBtn');
+  if(rb){ const d=dustFor(S.runEarned); rb.disabled = d<1; rb.textContent = d<1 ? 'Earn '+cr(1e6)+' this run to relocate' : confirmRelocate ? `Confirm: relocate for ${fmt(d)} Stardust` : `Relocate for ${fmt(d)} Stardust`; }
+  const wb = document.getElementById('wipeBtn');
+  if(wb) wb.textContent = confirmWipe ? 'Tap again to erase everything' : 'Erase save';
+}
+
+/* ---------- Events ---------- */
+$tabs.addEventListener('click', e=>{ const b=e.target.closest('[data-tab]'); if(!b) return; S.tab=b.dataset.tab; confirmRelocate=confirmWipe=false; build(); });
+$panel.addEventListener('click', e=>{
+  const t = e.target.closest('button'); if(!t||t.disabled) return; const d=t.dataset;
+  if(d.mult){ S.mult=d.mult; build(); }
+  else if(d.up){ const [k,i]=d.up.split(':'); const r=bulk(k,+i); if(r.cost<=S.credits){ S.credits-=r.cost; S.planets[+i][k]+=r.n; } update(); }
+  else if(d.buyplanet){ const i=+d.buyplanet, P=PLANETS[i]; if(S.credits>=P.cost){ S.credits-=P.cost; S.planets[i].owned=true; Object.keys(P.ores).forEach(id=>S.seen[id]=true); toast(`${P.name} claimed. Freighter dispatched.`); build(); } }
+  else if(d.buyline){ const c=LINE_COSTS[S.lines.length]; if(S.credits>=c){ S.credits-=c; S.lines.push({recipe:null,prog:0,active:false}); build(); } }
+  else if(d.tech){ const x=TECHS.find(y=>y.id===d.tech); if(S.credits>=x.cost){ S.credits-=x.cost; S.tech[x.id]=true; toast(`${x.name} installed.`); build(); } }
+  else if(d.sell){ const [id,m]=d.sell.split(':'); const q = m==='all'?S.res[id]:Math.floor(S.res[id]/2); const v=sell(id,q); if(v>0) toast(`Sold ${fmt(q)} ${ITEM[id].name} for ${cr(v)}`); update(); }
+  else if(d.sellkind){ let v=0; ITEMS.filter(i=>i.kind===d.sellkind).forEach(i=>v+=sell(i.id,S.res[i.id])); if(v>0) toast(`Sold for ${cr(v)}`); update(); }
+  else if(d.auto){ S.auto[d.auto]=!S.auto[d.auto]; t.setAttribute('aria-pressed', !!S.auto[d.auto]); }
+  else if(d.relocate){ if(!confirmRelocate){ confirmRelocate=true; update(); return; } relocate(); }
+  else if(d.wipe){ if(!confirmWipe){ confirmWipe=true; update(); return; } S=freshState(); confirmWipe=false; save(); build(); toast('Save erased.'); }
+});
+$panel.addEventListener('change', e=>{ const s=e.target.closest('[data-line]'); if(!s) return; const L=S.lines[+s.dataset.line];
+  if(L.active && L.recipe){ for(const [id,q] of Object.entries(RECIPE[L.recipe].in)) S.res[id]+=q; }
+  L.recipe = s.value||null; L.active=false; L.prog=0; update(); });
+
+function relocate(){
+  const d = dustFor(S.runEarned); if(d<1) return;
+  const keep = {dust:S.dust+d, rel:S.relocations+1, total:S.totalEarned, tab:'planets', mult:S.mult};
+  S = freshState(keep.dust, keep.rel); S.totalEarned=keep.total; S.mult=keep.mult;
+  confirmRelocate=false; save(); build(); toast(`Relocated. +${fmt(d)} Stardust (now +${Math.round(S.dust*10)}%).`);
+}
+
+function toast(msg){
+  const el=document.createElement('div'); el.className='toast'; el.textContent=msg;
+  const box=document.getElementById('toasts'); box.appendChild(el); while(box.children.length>4) box.firstChild.remove();
+  setTimeout(()=>el.remove(), 3200);
+}
+function showAway(sec, credits, gained){
+  const m=document.getElementById('modal');
+  m.innerHTML = `<div class="modal"><div class="card"><span class="label">While you were away · ${dur(sec)}</span><h2>Operations kept running</h2>
+  ${credits>0?`<p class="note">Auto-sales earned <b class="mono" style="color:var(--brass)">${cr(credits)}</b>.</p>`:''}
+  ${gained.length?`<div style="overflow-x:auto"><table><tbody>${gained.map(x=>`<tr><td class="name"><span class="chip" style="color:var(--text)">${sw(x.i.id)}${x.i.name}</span></td><td>+${fmt(x.q)}</td></tr>`).join('')}</tbody></table></div>`:'<p class="note">Your hold is about where you left it.</p>'}
+  <button class="primary" id="awayOk">Back to work</button></div></div>`;
+  document.getElementById('awayOk').onclick = ()=>{ m.innerHTML=''; };
+}
+
+/* ---------- Orbital map ---------- */
+const cv = document.getElementById('map'), ctx = cv.getContext('2d');
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+let W=0,H=0,DPR=1, stars=[], sprites=[], pops=[], angleT=0;
+function rng(seed){ return ()=>{ seed=(seed*16807)%2147483647; return (seed-1)/2147483646; }; }
+function makeSprites(){
+  sprites = PLANETS.map((P,i)=>{
+    const r=P.size, c=document.createElement('canvas'); c.width=c.height=r*2*DPR+4; const g=c.getContext('2d'); g.scale(DPR,DPR);
+    const cx=r+1, R=rng(97+i*131);
+    const grd=g.createRadialGradient(cx-r*.4,cx-r*.4,r*.1,cx,cx,r); grd.addColorStop(0,P.c1); grd.addColorStop(1,P.c2);
+    g.fillStyle=grd; g.beginPath(); g.arc(cx,cx,r,0,7); g.fill();
+    g.save(); g.clip();
+    for(let k=0;k<7;k++){ g.fillStyle=`rgba(0,0,0,${.08+R()*.14})`; g.beginPath(); g.arc(cx+(R()-.5)*r*1.6, cx+(R()-.5)*r*1.6, r*(.1+R()*.25),0,7); g.fill(); }
+    g.fillStyle='rgba(255,255,255,.07)'; g.fillRect(0,cx-r*.25+R()*r*.5,r*3,r*.18);
+    g.restore(); return c;
+  });
+}
+function resize(){
+  const b=cv.getBoundingClientRect(); DPR=Math.min(2,window.devicePixelRatio||1);
+  W=b.width; H=b.height; cv.width=W*DPR; cv.height=H*DPR; ctx.setTransform(DPR,0,0,DPR,0,0);
+  const R=rng(7); stars=Array.from({length:Math.floor(W*H/2600)},()=>({x:R()*W,y:R()*H,s:R()*1.3+.2,a:R()*.6+.2}));
+  makeSprites();
+}
+new ResizeObserver(resize).observe(cv);
+function orbitR(i){ const m=Math.min(W,H)/2-24; return 46 + (m-46)*(i/(PLANETS.length-1)); }
+function planetPos(i){ const r=orbitR(i), a = i*2.39996 + angleT*0.6/Math.pow(PLANETS[i].dist,1.5); return {x:W/2+Math.cos(a)*r, y:H/2+Math.sin(a)*r*0.62}; }
+function draw(){
+  ctx.clearRect(0,0,W,H);
+  for(const s of stars){ ctx.fillStyle=`rgba(220,230,245,${s.a})`; ctx.fillRect(s.x,s.y,s.s,s.s); }
+  const cx=W/2, cy=H/2, next=S.planets.findIndex(p=>!p.owned);
+  PLANETS.forEach((P,i)=>{
+    ctx.save(); ctx.strokeStyle = S.planets[i].owned ? 'rgba(227,168,78,.18)' : 'rgba(138,151,171,.1)';
+    ctx.setLineDash(S.planets[i].owned?[]:[3,6]); ctx.beginPath(); ctx.ellipse(cx,cy,orbitR(i),orbitR(i)*.62,0,0,7); ctx.stroke(); ctx.restore();
+  });
+  // freighters
+  S.planets.forEach((p,i)=>{
+    if(!p.owned) return;
+    const pp=planetPos(i), out=p.phase<.5, t0 = out? p.phase*2 : 2-p.phase*2, t = t0*t0*(3-2*t0);
+    const x=cx+(pp.x-cx)*t, y=cy+(pp.y-cy)*t;
+    ctx.strokeStyle='rgba(98,210,195,.12)'; ctx.beginPath(); ctx.moveTo(cx,cy); ctx.lineTo(pp.x,pp.y); ctx.stroke();
+    const ang=Math.atan2(pp.y-cy,pp.x-cx)+(out?0:Math.PI);
+    ctx.save(); ctx.translate(x,y); ctx.rotate(ang);
+    ctx.fillStyle = out ? '#8a97ab' : '#62d2c3';
+    ctx.beginPath(); ctx.moveTo(6,0); ctx.lineTo(-4,-3.5); ctx.lineTo(-2,0); ctx.lineTo(-4,3.5); ctx.closePath(); ctx.fill();
+    if(!out && p.load>0){ ctx.fillStyle='rgba(98,210,195,.35)'; ctx.fillRect(-10,-1,6,2); }
+    ctx.restore();
+  });
+  // station
+  ctx.save(); ctx.translate(cx,cy); ctx.rotate(angleT*.4);
+  ctx.strokeStyle='#e3a84e'; ctx.lineWidth=2; ctx.beginPath();
+  for(let k=0;k<6;k++){ const a=k*Math.PI/3; ctx[k?'lineTo':'moveTo'](Math.cos(a)*16,Math.sin(a)*16); } ctx.closePath(); ctx.stroke();
+  ctx.rotate(-angleT*1.1); ctx.strokeStyle='rgba(227,168,78,.45)'; ctx.lineWidth=1; ctx.setLineDash([4,5]); ctx.beginPath(); ctx.arc(0,0,24,0,7); ctx.stroke();
+  ctx.restore(); ctx.fillStyle='#e3a84e'; ctx.beginPath(); ctx.arc(cx,cy,4,0,7); ctx.fill();
+  // planets
+  PLANETS.forEach((P,i)=>{
+    const p=S.planets[i], pos=planetPos(i), sp=sprites[i]; if(!sp) return;
+    ctx.globalAlpha = p.owned?1:(i===next?.55+.25*Math.sin(angleT*3):.22);
+    ctx.drawImage(sp, pos.x-P.size-1, pos.y-P.size-1, sp.width/DPR, sp.height/DPR);
+    ctx.globalAlpha=1;
+    if(p.boost>0){ ctx.strokeStyle='rgba(227,168,78,.8)'; ctx.lineWidth=1.5; ctx.beginPath(); ctx.arc(pos.x,pos.y,P.size+4+Math.sin(angleT*12)*1.5,0,7); ctx.stroke(); ctx.lineWidth=1; }
+    ctx.font='500 11px "IBM Plex Sans",system-ui,sans-serif'; ctx.textAlign='center';
+    ctx.fillStyle = p.owned ? 'rgba(221,229,239,.85)' : 'rgba(138,151,171,.7)';
+    ctx.fillText(p.owned||i===next ? P.name : '?', pos.x, pos.y+P.size+13);
+  });
+  // pops
+  ctx.font='600 12px "IBM Plex Mono",monospace';
+  pops = pops.filter(o=>o.life>0);
+  for(const o of pops){ ctx.globalAlpha=Math.min(1,o.life); ctx.fillStyle='#e3a84e'; ctx.fillText(o.text,o.x,o.y-(1.2-o.life)*24); }
+  ctx.globalAlpha=1;
+}
+cv.addEventListener('click', e=>{
+  const b=cv.getBoundingClientRect(), x=e.clientX-b.left, y=e.clientY-b.top;
+  for(let i=PLANETS.length-1;i>=0;i--){
+    const pos=planetPos(i); if(Math.hypot(pos.x-x,pos.y-y) > PLANETS[i].size+10) continue;
+    const p=S.planets[i];
+    if(p.owned){ const bonus=mineRate(i)*3; p.stock+=bonus; p.boost=Math.max(p.boost,5); pops.push({x:pos.x,y:pos.y-PLANETS[i].size-6,text:'+'+fmt(bonus),life:1.2}); }
+    else { S.tab='planets'; build(); }
+    return;
+  }
+});
+
+/* ---------- Loop ---------- */
+let last=performance.now(), acc=0, uiAcc=0, saveAcc=0;
+function frame(now){
+  const dt=Math.min(1,(now-last)/1000); last=now;
+  tick(dt);
+  if(!reduce) angleT+=dt*.25;
+  pops.forEach(o=>o.life-=dt);
+  acc+=dt; if(acc>=1){ incomeRate = incomeRate*0.8 + (incomeWindow/acc)*0.2; incomeWindow=0; acc=0; }
+  uiAcc+=dt; if(uiAcc>.2){ uiAcc=0; if(structKey()!==builtKey) build(); else update(); }
+  saveAcc+=dt; if(saveAcc>5){ saveAcc=0; save(); }
+  draw(); requestAnimationFrame(frame);
+}
+document.addEventListener('visibilitychange', ()=>{ if(document.hidden) save(); else { catchUp(); last=performance.now(); } });
+window.addEventListener('pagehide', save);
+
+function start(data){
+  if(data && data.state) S = merge(data.state); else { load(); catchUp(); }
+  if(!S.demand.up && Object.keys(S.seen).length>1) rollDemand();
+  build(); resize(); requestAnimationFrame(t=>{ last=t; frame(t); });
+}
+window.claude?.hot?.snapshot?.(()=>({state:S}));
+window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
+</script>
