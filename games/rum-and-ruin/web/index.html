@@ -200,7 +200,23 @@ input[type=range]{width:100%;accent-color:var(--gold);height:30px}
 .lrow img{width:40px;height:40px;flex:none;border-radius:8px}
 .lrow .meta{flex:1;min-width:0;display:flex;flex-direction:column}
 .lrow .meta small{color:var(--muted);font-size:13px}
-@media (prefers-reduced-motion:reduce){.toast,.modal,.mcard,.event{animation:none}.sheet,.mapctl{transition:none}}
+.ibar{position:fixed;left:50%;top:0;z-index:15;width:min(calc(100% - 20px),470px);margin-top:calc(8px + env(safe-area-inset-top,0px));transform:translate(-50%,calc(-100% - 30px));transition:transform .5s cubic-bezier(.2,1.3,.4,1);background:linear-gradient(#21507c,#132f4d);border:3px solid var(--trim);border-radius:18px;padding:12px;display:flex;gap:12px;align-items:center;box-shadow:0 12px 30px rgba(0,0,0,.5)}
+.ibar.show{transform:translate(-50%,0)}
+.ibar>img{width:58px;height:58px;flex:none}
+.ibar .meta{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}
+#ibarT{font-family:var(--f-display);font-weight:400;font-size:22px;line-height:1.05}
+.ibar .meta span b{font-weight:800;color:var(--gold)}
+.ibar .meta span{font-size:14px;font-weight:500;color:#e5eef7;line-height:1.3}
+.ibar .ibtns{display:flex;flex-direction:column;gap:6px;flex:none}
+.ibar .later{background:none;border:0;color:var(--muted);font-size:13px;font-weight:700;cursor:pointer;padding:2px}
+.share-ico{display:inline-block;width:13px;height:15px;vertical-align:-2px;border:2px solid currentColor;border-top:0;border-radius:0 0 3px 3px;position:relative;margin:0 3px}
+.share-ico::before{content:"";position:absolute;left:3.5px;top:-8px;width:2px;height:11px;background:currentColor}
+.share-ico::after{content:"";position:absolute;left:1px;top:-8px;width:5px;height:5px;border-left:2px solid currentColor;border-top:2px solid currentColor;transform:rotate(45deg)}
+.ishare{position:fixed;z-index:16;left:50%;transform:translateX(-50%);bottom:calc(12px + env(safe-area-inset-bottom,0px));background:linear-gradient(#ffd86a,#f0a92c);color:#3a2306;border-radius:14px;padding:10px 14px;font-weight:800;font-size:16px;box-shadow:0 6px 18px rgba(0,0,0,.45);text-align:center;width:max-content;max-width:calc(100% - 24px);animation:hop 1s ease-in-out infinite}
+.ishare.top{bottom:auto;top:calc(10px + env(safe-area-inset-top,0px));left:auto;right:70px;transform:none}
+.ishare .down{display:block;font-size:22px;line-height:.8;margin-top:2px}
+@keyframes hop{50%{margin-bottom:8px}}
+@media (prefers-reduced-motion:reduce){.toast,.modal,.mcard,.event,.ishare{animation:none}.sheet,.mapctl,.ibar{transition:none}}
 </style>
 </head>
 <body>
@@ -238,6 +254,8 @@ input[type=range]{width:100%;accent-color:var(--gold);height:30px}
   </section>
   <nav class="dock" id="dock" role="tablist"></nav>
 </div>
+<div class="ibar" id="ibar" role="dialog" aria-labelledby="ibarT" aria-hidden="true"><img class="ic" id="ibarIc" alt=""><div class="meta"><b id="ibarT">Play it like an app</b><span id="ibarTxt"></span></div><div class="ibtns"><button class="b3d sm" id="ibarGo" type="button">Install</button><button class="later" id="ibarNo" type="button">Not now</button></div></div>
+<div class="ishare" id="ishare" hidden></div>
 <div id="modal"></div>
 
 <script>
@@ -1230,7 +1248,7 @@ function renderModal(){
     <button class="b3d blue wide" data-act="mute"><span data-k="muteTxt"></span></button>
     <span class="label">Screen layout</span><div class="seg">${[['auto','Auto'],['bottom','Portrait'],['side','Landscape']].map(([v,l])=>`<button data-act="layout" data-arg="${v}" aria-pressed="${S.layout===v}">${l}</button>`).join('')}</div>
     <p class="note">Auto puts the drawer at the bottom when your screen is upright and on the right when it's sideways.</p>
-    ${canInstallHint()?'<p class="note">To play it like an app on iPhone, open this page in Safari, tap Share, then Add to Home Screen. On Android, tap Install at the top right.</p>':''}
+    ${canInstallHint()?'<button class="b3d blue wide" data-act="installbar">Install as an app</button>':''}
     <button class="b3d gold wide" data-act="open" data-arg="handbook"><img class="ic" src="${IC('book')}" alt="">Captain's Handbook</button>
     <button class="b3d red wide" data-act="wipe"><span data-k="wipeTxt"></span></button>`;}
   else if(k==='handbook'){h=mhead('book',"Captain's Handbook",'How to play')+`<div class="hb">${HANDBOOK.map(([t,p])=>`<h4>${t}</h4><p>${p}</p>`).join('')}</div>`;}
@@ -1396,6 +1414,7 @@ const ACT={
   open:arg=>openModal('open',arg),
   info:arg=>openModal('open','info:'+arg),
   close:()=>closeModal(),
+  installbar:()=>{closeModal();showInstallBar(true);},
   back:()=>{const b=modalBack;modalBack=null;modalState={kind:'open',arg:b};renderModal();},
   backdrop:(a,el,e)=>{if(e.target===el)closeModal();},
   hold:()=>{invOpen=!invOpen;$('inv').hidden=!invOpen;$('holdBtn').setAttribute('aria-expanded',invOpen);invKey='';if(invOpen)renderInv();SFX.tap();},
@@ -1786,6 +1805,38 @@ function canInstallHint(){try{return window.self===window.top&&!matchMedia('(dis
 addEventListener('beforeinstallprompt',e=>{e.preventDefault();installEvt=e;$('installBtn').hidden=false;});
 addEventListener('appinstalled',()=>{installEvt=null;$('installBtn').hidden=true;toast('Rum & Ruin is on your home screen.');});
 $('installBtn').onclick=async()=>{if(!installEvt)return;installEvt.prompt();try{await installEvt.userChoice;}catch(e){}installEvt=null;$('installBtn').hidden=true;};
+/* ---- install drop-down: Android/desktop get the real prompt, iPhone/iPad get Share → Add to Home Screen ---- */
+const IB_KEY='rum-and-ruin-install';
+const isIOS=()=>/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+const isIPad=()=>/iPad/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+const isSafari=()=>/Safari/.test(navigator.userAgent)&&!/CriOS|FxiOS|EdgiOS|OPiOS/.test(navigator.userAgent);
+function ibLater(){try{return +(localStorage.getItem(IB_KEY)||0);}catch(e){return 0;}}
+function ibSet(v){try{localStorage.setItem(IB_KEY,String(v));}catch(e){}}
+let ibOpen=false,ibMode='';
+function showInstallBar(force){
+  if(!canInstallHint()||location.protocol==='file:'&&!force)return;
+  if(!force&&(ibLater()===-1||Date.now()<ibLater()))return;
+  const ios=isIOS();ibMode=installEvt?'prompt':ios?'ios':'menu';
+  if(ibMode==='menu'&&!force&&!/Android|Mobile/.test(navigator.userAgent))return;
+  $('ibarIc').src=IC('flagship');
+  $('ibarTxt').innerHTML=ibMode==='prompt'?'Put Rum &amp; Ruin on your home screen. It opens full screen, works offline and keeps your progress.'
+    :ibMode==='ios'?(isSafari()?`Tap <span class="share-ico" aria-hidden="true"></span><b>Share</b> ${isIPad()?'at the top':'below'}, then <b>Add to Home Screen</b>.`:'Open this page in <b>Safari</b>, tap <b>Share</b>, then <b>Add to Home Screen</b>.')
+    :'Open your browser menu <b>⋮</b> and choose <b>Install app</b> or <b>Add to Home screen</b>.';
+  $('ibarGo').textContent=ibMode==='prompt'?'Install':'Show me';$('ibarGo').hidden=ibMode==='menu'||(ibMode==='ios'&&!isSafari());
+  $('ibar').classList.add('show');$('ibar').setAttribute('aria-hidden','false');ibOpen=true;
+}
+function hideInstallBar(later){$('ibar').classList.remove('show');$('ibar').setAttribute('aria-hidden','true');$('ishare').hidden=true;ibOpen=false;if(later)ibSet(Date.now()+3*86400e3);}
+$('ibarNo').onclick=()=>hideInstallBar(true);
+$('ibarGo').onclick=async()=>{
+  if(ibMode==='prompt'&&installEvt){installEvt.prompt();let ok=false;try{ok=(await installEvt.userChoice).outcome==='accepted';}catch(e){}installEvt=null;$('installBtn').hidden=true;hideInstallBar(!ok);if(ok)ibSet(-1);return;}
+  const sh=$('ishare');sh.className='ishare'+(isIPad()?' top':'');sh.innerHTML=isIPad()?'Tap <span class="share-ico" aria-hidden="true"></span> Share up here ↑<br>then Add to Home Screen':'Tap <span class="share-ico" aria-hidden="true"></span> Share, then Add to Home Screen<span class="down">▼</span>';sh.hidden=false;
+  clearTimeout(sh._t);sh._t=setTimeout(()=>{sh.hidden=true;},12000);
+};
+$('ishare').onclick=()=>{$('ishare').hidden=true;};
+addEventListener('beforeinstallprompt',()=>{setTimeout(()=>{if(!ibOpen&&ibLater()!==-1&&Date.now()>=ibLater()&&!modalState)showInstallBar();else if(ibOpen)showInstallBar(true);},50);});
+addEventListener('appinstalled',()=>{ibSet(-1);hideInstallBar(false);});
+(function waitForCalm(n=0){setTimeout(()=>{if(modalState&&n<120)return waitForCalm(n+1);if(!ibOpen)showInstallBar();},n?1500:5000);})();
+
 
 /* =================== LOOP =================== */
 let last=performance.now(),acc=0,uiAcc=0,saveAcc=0,tAnim=0;
