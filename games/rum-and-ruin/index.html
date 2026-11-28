@@ -351,7 +351,7 @@ function route(I){const dx=I.x-HOME.x,dy=I.y-HOME.y,L=Math.hypot(dx,dy),ux=dx/L,
   return {ax:HOME.x+ux*(HOME.r+6),ay:HOME.y+uy*(HOME.r+6),bx:I.x-ux*(I.r+6),by:I.y-uy*(I.r+6),ux,uy,len:L-HOME.r-I.r-12};}
 const ROUTES=ISL.map(route);
 const GOALS=[
-  {id:'isl',    name:'Island Collector', icon:'isle',     tiers:[3,6,10,15,20,30,40,49], get:()=>ownedCount(),    text:n=>`Own ${n} islands at once`},
+  {id:'isl',    name:'Island Collector', icon:'isle',     tiers:[3,6,10,15,20,30,40,42], get:()=>ownedCount(),    text:n=>`Own ${n} islands at once`},
   {id:'gold',   name:'Treasure Hoard',   icon:'coin',     tiers:[1e3,1e5,1e7,1e9,1e12,1e15,1e18], get:()=>S.totalEarned, text:n=>`Earn ${fmt(n)} gold, all time`},
   {id:'chart',  name:'Explorer',         icon:'spyglass', tiers:[5,10,20,35,49],      get:()=>chartedCount(),  text:n=>`Chart ${n} islands`},
   {id:'charter',name:'Friend of the Ports',icon:'town',   tiers:[1,3,6],              get:()=>charterCount(),  text:n=>`Sign ${n} port charter${n>1?'s':''}`},
