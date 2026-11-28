@@ -1,7 +1,7 @@
 // Offline cache for Rum & Ruin.
 // The game page is fetched network-first so updates arrive as soon as you're online;
 // everything else (icons, fonts) is served from the cache first.
-const CACHE = 'rum-and-ruin-v7';
+const CACHE = 'rum-and-ruin-v8';
 const SHELL = ['./', 'index.html', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png'];
 
 self.addEventListener('install', e => {

@@ -249,7 +249,7 @@ const pick=a=>a[Math.floor(Math.random()*a.length)];
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
 function rng(seed){return()=>{seed=(seed*16807)%2147483647;return(seed-1)/2147483646;};}
-const SUF=['','K','M','B','T','Qa','Qi','Sx','Sp','Oc','No','Dc','Ud','Dd'];
+const SUF=['','K','M','B','T','Qa','Qi','Sx','Sp','Oc','No','Dc','Ud','Dd','Td','Qad','Qid'];
 function fmt(n){
   if(!isFinite(n))return'∞'; if(n<0)return'-'+fmt(-n);
   if(n<1000)return n<100&&n%1?(Math.floor(n*10)/10).toString():Math.floor(n).toString();
@@ -264,46 +264,60 @@ const GOODS=[
   {id:'fish',   name:'Fish',       price:2.5,   color:'#6fc3e0', raw:true, desc:'Salted catch from the fishing islands. Every port wants it.'},
   {id:'cane',   name:'Sugar Cane', price:5,     color:'#9bd34f', raw:true, desc:'Sweet stalks from the cane fields. The distillery turns it into rum.'},
   {id:'hemp',   name:'Hemp',       price:12,    color:'#5fae4a', raw:true, desc:'Tough fibre for rope. Twist it in the ropewalk.'},
+  {id:'salt',   name:'Sea Salt',   price:45,    color:'#f4f0e6', raw:true, desc:'Sparkling salt raked from the desert flats of the Sunscorch Sands.'},
   {id:'iron',   name:'Iron Ore',   price:35,    color:'#9aa6b8', raw:true, desc:'Heavy ore from the rocky islands. The forge casts it into cannonballs.'},
-  {id:'spice',  name:'Spice',      price:120,   color:'#ff7a2e', raw:true, desc:'Fiery spice. Worth a fortune alone and even more in spiced rum.'},
-  {id:'coffee', name:'Coffee',     price:400,   color:'#8a5a3a', raw:true, desc:'Dark beans from the misty hill islands. Sailors pay anything for a cup.'},
+  {id:'spice',  name:'Spice',      price:120,   color:'#ff7a2e', raw:true, desc:'Fiery spice from the desert. Worth a fortune alone and even more in spiced rum.'},
+  {id:'frost',  name:'Frost Crystal',price:250, color:'#bfe8ff', raw:true, desc:'Ice that never melts, chipped from the glaciers of the Frostfang Isles.'},
+  {id:'coffee', name:'Coffee',     price:400,   color:'#8a5a3a', raw:true, desc:'Dark beans from the jungle hills. Sailors pay anything for a cup.'},
+  {id:'cocoa',  name:'Cocoa',      price:600,   color:'#7a4a2a', raw:true, desc:'Bitter pods from the Jade Reaches. The Chocolatier turns them into treats.'},
+  {id:'obsidian',name:'Obsidian',  price:800,   color:'#4a3a5a', raw:true, desc:'Glassy black volcanic rock from the Ember Ring.'},
   {id:'silk',   name:'Silk',       price:1300,  color:'#e88ad0', raw:true, desc:'Shimmering cloth woven on the far islands.'},
-  {id:'goldore',name:'Gold Ore',   price:4200,  color:'#ffcf4d', raw:true, desc:'Glittering rock from deep island mines.'},
+  {id:'goldore',name:'Gold Ore',   price:4200,  color:'#ffcf4d', raw:true, desc:'Glittering rock from the volcano mines.'},
+  {id:'amber',  name:'Ghost Amber',price:9000,  color:'#ffb03a', raw:true, desc:'Glowing amber from Mistveil. Something seems to move inside it.'},
   {id:'gems',   name:'Gemstones',  price:14000, color:'#5ae0d0', raw:true, desc:'Rubies and emeralds from the most distant reefs.'},
   {id:'plank',  name:'Planks',     price:7,     color:'#e0a868', desc:'Sawn boards. Needed for nearly every building and ship.'},
   {id:'rum',    name:'Rum',        price:32,    color:'#a8522a', desc:'Dark rum, the favourite drink of every port.'},
   {id:'rope',   name:'Rope',       price:75,    color:'#e3c88a', desc:'Rigging for bigger ships and the forge.'},
   {id:'ball',   name:'Cannonballs',price:170,   color:'#5a606c', desc:'Iron shot for the fort and your flagship\'s guns.'},
   {id:'srum',   name:'Spiced Rum', price:320,   color:'#ff9a3c', desc:'The good stuff. Merchants fight over it.'},
+  {id:'choc',   name:'Chocolate',  price:2600,  color:'#6a3a1a', desc:'Sweet chocolate bars. Every child in every port begs for one.'},
+  {id:'cloth',  name:'Fine Cloth', price:8200,  color:'#c05ab0', desc:'Silk woven into cloth fit for a queen.'},
+  {id:'lantern',name:'Spirit Lantern',price:22000,color:'#7affc0',desc:'Ghost amber in an obsidian frame. Its light hurts ghosts: your flagship burns one per shot to hit ghost ships at full strength.'},
+  {id:'jewel',  name:'Jewelry',    price:48000, color:'#ffd86a', desc:'Gold and gemstones made into crowns and rings. The richest trade in the Fifty Isles.'},
 ];
 const GOOD=Object.fromEntries(GOODS.map(g=>[g.id,g]));
-const WORLD=3200;
-const HOME={k:-1,x:1600,y:1600,r:92,name:'Port Ruin',seed:99,type:'home'};
-const DOCKS=[{x:HOME.x-85,y:HOME.y+140},{x:HOME.x+92,y:HOME.y+146},{x:HOME.x-160,y:HOME.y+50}];
-const ANCHOR={x:HOME.x+138,y:HOME.y+52};
+const WORLD=6400;
+const HOME={k:-1,x:3200,y:3200,r:150,name:'Port Ruin',seed:99,type:'home',reg:0};
+const DOCKS=[{x:HOME.x-140,y:HOME.y+225},{x:HOME.x+150,y:HOME.y+232},{x:HOME.x-262,y:HOME.y+70},{x:HOME.x+272,y:HOME.y-40}];
+const ANCHOR={x:HOME.x+230,y:HOME.y+90};
 const HULLS=[{name:'Rowboat',speed:18,cargo:1},{name:'Sloop',speed:30,cargo:2.2},{name:'Brigantine',speed:42,cargo:4.5}];
-const RECIPES={plank:{in:{timber:4},time:4}, rum:{in:{cane:4},time:8}, srum:{in:{rum:2,spice:1},time:12}, rope:{in:{hemp:4},time:8}, ball:{in:{iron:3},time:10}};
+const RECIPES={plank:{in:{timber:4},time:4}, rum:{in:{cane:4},time:8}, srum:{in:{rum:2,spice:1},time:12}, rope:{in:{hemp:4},time:8}, ball:{in:{iron:3},time:10},
+  choc:{in:{cocoa:2,cane:4},time:14}, cloth:{in:{silk:3},time:16}, lantern:{in:{amber:1,obsidian:2},time:18}, jewel:{in:{goldore:2,gems:1},time:20}};
 const BUILDINGS=[
-  {id:'sawmill',   name:'Sawmill',        desc:'Cuts timber into planks. Planks build almost everything at the port.', cost:{gold:150}, recipes:['plank'], pos:[-56,10], roof:'#d9643a'},
-  {id:'tavern',    name:'Tavern',         desc:'Where the crews unwind after a long haul. Opens boosts you buy with pearls.', cost:{gold:600}, pos:[22,-50], roof:'#c43a3a'},
-  {id:'shipyard',  name:'Shipyard',       desc:'Builds your flagship, The Black Ruin, and refits island boats into sloops and brigantines.', cost:{gold:2500,plank:40}, pos:[58,32], roof:'#3a8ac4'},
-  {id:'distillery',name:'Distillery',     desc:'Turns cane into rum, and rum with spice into spiced rum.', cost:{gold:3000,plank:60}, recipes:['rum','srum'], pos:[54,-12], roof:'#8a4ac4'},
-  {id:'counting',  name:'Counting House', desc:'Clerks who sell goods for you the moment they land. Turn on auto-sell for any good in the market.', cost:{gold:8000,plank:100}, pos:[-18,-64], roof:'#2fa58a'},
-  {id:'ropewalk',  name:'Ropewalk',       desc:'A long shed where hemp is twisted into rope.', cost:{gold:30000,plank:150}, recipes:['rope'], pos:[-50,46], roof:'#c49a3a'},
-  {id:'forge',     name:'Forge',          desc:'Casts iron ore into cannonballs for the fort and your flagship.', cost:{gold:3e5,plank:300,rope:100}, recipes:['ball'], pos:[10,14], roof:'#5a5f6a'},
-  {id:'fort',      name:'Harbor Fort',    desc:'Stone walls and heavy guns. Fires on any navy ship that sails close to port.', cost:{gold:1.5e6,plank:400,ball:150}, pos:[0,74], roof:'#8a8f98'},
+  {id:'sawmill',   name:'Sawmill',        desc:'Cuts timber into planks. Planks build almost everything at the port.', cost:{gold:150}, recipes:['plank'], pos:[-84,15], roof:'#d9643a'},
+  {id:'tavern',    name:'Tavern',         desc:'Where the crews unwind after a long haul. Opens boosts you buy with pearls.', cost:{gold:600}, pos:[33,-75], roof:'#c43a3a'},
+  {id:'shipyard',  name:'Shipyard',       desc:'Builds your flagship, The Black Ruin, and refits island boats into sloops and brigantines.', cost:{gold:2500,plank:40}, pos:[87,48], roof:'#3a8ac4'},
+  {id:'distillery',name:'Distillery',     desc:'Turns cane into rum, and rum with spice into spiced rum.', cost:{gold:3000,plank:60}, recipes:['rum','srum'], pos:[81,-18], roof:'#8a4ac4'},
+  {id:'counting',  name:'Counting House', desc:'Clerks who sell goods for you the moment they land. Turn on auto-sell for any good in the market.', cost:{gold:8000,plank:100}, pos:[-27,-96], roof:'#2fa58a'},
+  {id:'ropewalk',  name:'Ropewalk',       desc:'A long shed where hemp is twisted into rope.', cost:{gold:30000,plank:150}, recipes:['rope'], pos:[-75,69], roof:'#c49a3a'},
+  {id:'forge',     name:'Forge',          desc:'Casts iron ore into cannonballs for the fort and your flagship.', cost:{gold:3e5,plank:300,rope:100}, recipes:['ball'], pos:[15,21], roof:'#5a5f6a'},
+  {id:'fort',      name:'Harbor Fort',    desc:'Stone walls and heavy guns. Fires on any navy ship, rival or ghost that sails close to port.', cost:{gold:1.5e6,plank:400,ball:150}, pos:[0,111], roof:'#8a8f98'},
+  {id:'weaver',    name:'Weaver',         desc:'Looms that turn silk into fine cloth.', cost:{gold:6e9,plank:1500,rope:600}, recipes:['cloth'], pos:[-110,-40], roof:'#c05ab0'},
+  {id:'chocolatier',name:'Chocolatier',   desc:'Melts cocoa and cane sugar into chocolate bars.', cost:{gold:4e9,plank:1200,rope:400}, recipes:['choc'], pos:[110,-62], roof:'#8a4a2a'},
+  {id:'jeweler',   name:'Jeweler',        desc:'Sets gemstones in gold. Jewelry is the most valuable thing in the Fifty Isles.', cost:{gold:6e10,plank:3000,ball:800}, recipes:['jewel'], pos:[-60,-62], roof:'#d8a020'},
+  {id:'lanternworks',name:'Lanternworks', desc:'Seals ghost amber in obsidian to make Spirit Lanterns, the only light ghost ships fear.', cost:{gold:8e11,plank:5000,ball:1500}, recipes:['lantern'], pos:[50,-110], roof:'#2fbf8a'},
 ];
 const BLD=Object.fromEntries(BUILDINGS.map(b=>[b.id,b]));
 const BIZ={
-  trade: {name:'Trading Post',      icon:'stall',     max:999, desc:'Islanders trade here and pay you a cut. Earns gold every second, more with each level.'},
-  light: {name:'Lighthouse',        icon:'lighthouse',max:25,  desc:'Guides your boats home. Every boat in your fleet sails 3% faster per level.'},
-  market:{name:'Market Town',       icon:'pouch',     max:25,  desc:'A busy town that talks up your goods. Every sale pays 2% more per level.'},
-  pearl: {name:'Pearl Lagoon',      icon:'clam',      max:25,  desc:'Divers bring up pearls. Each level adds one pearl every 15 minutes.'},
-  wright:{name:'Shipwright\'s Cove',icon:'shipyard',  max:25,  desc:'Skilled carpenters patch every hull. Every boat carries 4% more per level.'},
-  look:  {name:'Lookout Tower',     icon:'spyglass',  max:25,  desc:'Sharp eyes in a tall tower. Charts the sea 60 leagues farther per level and spots more flotsam.'},
+  trade: {name:'Trading Post',      icon:'stall',     max:999, desc:'A minor port where islanders trade and pay you a cut. Earns gold every second, more with each level.'},
+  light: {name:'Lighthouse',        icon:'lighthouse',max:25,  desc:'A minor port that guides your boats home. Every boat and convoy sails 3% faster per level.'},
+  market:{name:'Market Town',       icon:'pouch',     max:25,  desc:'A minor port full of traders who talk up your goods. Every sale pays 2% more per level.'},
+  pearl: {name:'Pearl Lagoon',      icon:'clam',      max:25,  desc:'A minor port where divers bring up pearls. Each level adds one pearl every 15 minutes.'},
+  wright:{name:'Shipwright\'s Cove',icon:'shipyard',  max:25,  desc:'A minor port of skilled carpenters. Every boat and convoy carries 4% more per level.'},
+  look:  {name:'Lookout Tower',     icon:'spyglass',  max:25,  desc:'A minor port with a tall tower. Charts the sea 60 leagues farther per level and spots more flotsam.'},
 };
 const BOOSTS=[
-  {id:'winds',   name:'Fair Winds',          icon:'winds', desc:'Every boat and your flagship sail twice as fast for 5 minutes.', cost:10},
+  {id:'winds',   name:'Fair Winds',          icon:'winds', desc:'Every boat, convoy and your flagship sail twice as fast for 5 minutes.', cost:10},
   {id:'grog',    name:'Double Grog',         icon:'grog',  desc:'Island crews work twice as hard for 5 minutes.', cost:10},
   {id:'overtime',name:'Mill Overtime',       icon:'mills', desc:'Port workshops run five times faster for 5 minutes.', cost:15},
   {id:'hail',    name:'Raise the Trade Flag',icon:'flag',  desc:'A merchant ship turns for port right now.', cost:4},
@@ -314,49 +328,70 @@ const EVENTS=[
   {id:'fest',  name:'Port Festival',  icon:'flag',     desc:'Port Ruin is throwing a festival. Every sale pays 50% more while it lasts.'},
   {id:'whales',name:'Whale Migration',icon:'whale',    desc:'A pod of whales is passing through. Whales appear often. Tap them for gold and pearls.'},
 ];
-const PORTS=[
-  {name:'Port Saltmarsh',fav:['timber','fish']},{name:'Sanctuary Bay',fav:['cane','hemp']},{name:'Freehold',fav:['iron','spice']},
-  {name:'Coralhaven',fav:['coffee','spice']},{name:'Merrowmere',fav:['silk','coffee']},{name:'Gilt Harbor',fav:['goldore','gems']}];
+const RIVALS=[
+  {id:'mags', name:'Captain Mags Blackwake',hull:'#3a1a2a',sail:['#5a2030','#200810'],flag:'#e5493a',taunts:['Those convoys look heavy. I\'ll lighten them for you!','Port Ruin? More like Port Mine!','You\'ll never catch the Blackwake!']},
+  {id:'ollie',name:'One-Eyed Ollie',         hull:'#2a3a1a',sail:['#4a6a2a','#1a2a0a'],flag:'#ffd84a',taunts:['Arr, I only need one eye to spot easy loot!','Your boats sail like bathtubs!','Ollie\'s back, and Ollie\'s hungry!']},
+  {id:'bess', name:'Barnacle Bess',          hull:'#1a2a3a',sail:['#2a5a8a','#0a1a2a'],flag:'#3fc46c',taunts:['Bess sticks to your ships like a barnacle!','Pretty cargo. Mine now!','Catch me if you can, landlubber!']},
+  {id:'finn', name:'Fishbone Finn',          hull:'#3a2a1a',sail:['#8a5a2a','#2a1a0a'],flag:'#a46be0',taunts:['Finn smells fish. And gold!','I\'ll pick your routes clean!','Ha! Your flagship couldn\'t catch a cold!']},
+];
 const NAMES_A=['Gilded','Salt','Widow\'s','Crimson','Lucky','Iron','Silver','Bitter','Pale','Honest','Merry','Golden'];
 const NAMES_B=['Heron','Maiden','Fortune','Gull','Duchess','Promise','Tide','Lantern','Mercy','Orchid','Dolphin','Swan'];
 const STRIPES=['#e5493a','#3aa0e8','#3fc46c','#f0b43c','#a46be0'];
-const SAVE_KEY='rum-and-ruin-v2';
+const SAVE_KEY='rum-and-ruin-v3', OLD_KEY='rum-and-ruin-v2';
 
-/* ---- the 50-island sea (fixed layout, same for every player) ---- */
-const TYPE_STR='RRBRRBPRRBRBRPRBRRBNRBRPRBRRBPRBRRBPRBRRBPRBRRBRB';
-const RES_GOODS=['timber','fish','cane','hemp','timber','iron','fish','cane','spice','hemp','iron','coffee','timber','spice','silk','cane','coffee','iron','goldore','silk','spice','gems','coffee','goldore','silk','gems'];
-const BIZ_ORDER=['trade','light','market','pearl','wright','look','trade','light','pearl','market','trade','wright','look','trade','pearl','light'];
-const FIRST_NAME={timber:'Driftwood Key',fish:'Gullrock',cane:'Canebrake',hemp:'Hook Reef',iron:'Ironjaw',spice:'Saffron Isle',coffee:'Bean Bluff',silk:'Silkwing Atoll',goldore:'Glitter Rock',gems:'Jewel Cay'};
-const PRE=['Barnacle','Coral','Mango','Turtle','Parrot','Lantern','Bonny','Squall','Cutlass','Doubloon','Mermaid','Whistle','Sunken','Copper','Starfish','Pelican','Conch','Monkey','Thunder','Ember','Hollow','Calico','Briny','Jade','Sable','Kelp','Puffin','Crab','Seashell','Marigold','Sandy','Rumble','Skipper','Bramble','Gale','Coconut','Pirate\'s','Sundown'];
+/* ---- regions: Home Waters around Port Ruin, five far regions each around its own major port ---- */
+const REGIONS=[
+  {id:'home', name:'Home Waters',    biome:'tropic', res:['timber','fish','cane','hemp','fish'], biz:['trade','light','market'], pattern:'RRBRRBRB'},
+  {id:'sands',name:'Sunscorch Sands',biome:'desert', ang:126, port:'Dune Harbor',   fav:['salt','spice'],     res:['salt','spice','salt','spice'],      biz:['pearl','wright','trade'], tint:[255,200,120]},
+  {id:'frost',name:'Frostfang Isles',biome:'ice',    ang:-90, port:'Rimehaven',     fav:['frost','fish'],     res:['frost','fish','iron','frost'],      biz:['look','light','trade'],   tint:[200,240,255]},
+  {id:'ember',name:'The Ember Ring', biome:'fire',   ang:-18, port:'Cinderport',    fav:['obsidian','goldore'],res:['iron','obsidian','goldore','obsidian'],biz:['wright','market','trade'],tint:[255,90,40],ring:true},
+  {id:'jade', name:'Jade Reaches',   biome:'jungle', ang:54,  port:'Coralhaven',    fav:['cocoa','silk'],     res:['coffee','cocoa','silk','gems'],     biz:['pearl','look','trade'],   tint:[80,220,120]},
+  {id:'mist', name:'Mistveil',       biome:'ghost',  ang:198, port:'Lantern Hollow',fav:['amber','gems'],     res:['amber','gems','amber','silk'],      biz:['light','market','trade'], tint:[150,255,200]},
+];
+REGIONS.forEach((R,i)=>{if(i===0){R.x=HOME.x;R.y=HOME.y;}else{const a=R.ang*Math.PI/180;R.x=HOME.x+Math.cos(a)*2250;R.y=HOME.y+Math.sin(a)*2250;}});
+const FIRST_NAME={timber:'Driftwood Key',fish:'Gullrock',cane:'Canebrake',hemp:'Hook Reef',salt:'Saltpan Cay',iron:'Ironjaw',spice:'Saffron Isle',frost:'Glimmerfrost',coffee:'Bean Bluff',cocoa:'Cocoa Cove',obsidian:'Blackglass Rock',silk:'Silkwing Atoll',goldore:'Glitter Rock',amber:'Amberwisp Isle',gems:'Jewel Cay'};
+const PRE={tropic:['Barnacle','Coral','Mango','Turtle','Parrot','Lantern','Bonny','Conch','Pelican','Coconut','Starfish','Sandy'],
+  desert:['Dune','Scorch','Mirage','Camel','Sunbaked','Oasis','Dusty','Cactus','Sandglass','Sirocco'],
+  ice:['Frost','Icicle','Snowcap','Glacier','Rime','Polar','Shiver','Hailstone','Walrus','Penguin'],
+  fire:['Ember','Cinder','Ash','Magma','Smoulder','Blaze','Basalt','Sulphur','Kettle','Firefly'],
+  jungle:['Jade','Monkey','Vine','Orchid','Tiger','Fern','Toucan','Banyan','Canopy','Gecko'],
+  ghost:['Ghost','Whisper','Gloom','Phantom','Hollow','Moonlit','Spooky','Wisp','Shroud','Dusk']};
 const POST=['Key','Cay','Isle','Atoll','Rock','Reef','Point','Bluff','Cove','Shoals','Islet','Sands'];
 const ISL=[];
 (function(){
-  const R=rng(2024),pts=[];let tries=0;
-  while(pts.length<49&&tries<40000){tries++;const a=R()*Math.PI*2,d=330+Math.sqrt(R())*1380,p={x:HOME.x+Math.cos(a)*d,y:HOME.y+Math.sin(a)*d};
-    if(p.x<140||p.y<140||p.x>WORLD-140||p.y>WORLD-140)continue;if(pts.some(q=>Math.hypot(q.x-p.x,q.y-p.y)<255))continue;pts.push(p);}
-  pts.sort((a,b)=>dist(a,HOME)-dist(b,HOME));
-  const used=new Set(Object.values(FIRST_NAME)),firstSeen={};
-  const gen=()=>{for(let n=0;n<200;n++){const s=PRE[Math.floor(R()*PRE.length)]+' '+POST[Math.floor(R()*POST.length)];if(!used.has(s)){used.add(s);return s;}}return 'Nameless Rock';};
-  let ri=0,bi=0,pi=0;
-  pts.forEach((p,k)=>{const t=TYPE_STR[k],v=Math.pow(1.6,k),c=k===0?0:60*Math.pow(1.75,k),o={k,x:p.x,y:p.y,seed:101+k*17,v,base:c,cost:c};
-    if(t==='R'){o.type='res';o.good=RES_GOODS[ri++];o.r=44+R()*16;o.rate=v/GOOD[o.good].price;
-      if(!firstSeen[o.good]){firstSeen[o.good]=1;o.name=FIRST_NAME[o.good];}else o.name=gen();}
-    else if(t==='B'){o.type='biz';o.biz=BIZ_ORDER[bi++];o.r=36+R()*10;o.cost=c*(o.biz==='trade'?1:0.6);o.name=gen();}
-    else if(t==='P'){o.type='port';Object.assign(o,PORTS[pi++]);o.r=98;o.cost=c*1.2;}
-    else{o.type='navy';o.name='Fort Vigil';o.r=84;o.cost=Infinity;}
-    ISL.push(o);});
+  const R=rng(2025),used=new Set([...Object.values(FIRST_NAME),HOME.name]),firstSeen={};let k=0;
+  const gen=b=>{for(let n=0;n<300;n++){const s=PRE[b][Math.floor(R()*PRE[b].length)]+' '+POST[Math.floor(R()*POST.length)];if(!used.has(s)){used.add(s);return s;}}return 'Nameless Rock';};
+  const value=k=>({v:Math.pow(1.6,k),c:k===0?0:60*Math.pow(1.75,k)});
+  REGIONS.forEach((G,ri)=>{
+    const n=ri===0?8:7,pts=[],c={x:G.x,y:G.y};let tries=0;
+    if(G.ring){for(let q=0;q<n;q++){const a=q/n*Math.PI*2+0.3+(R()-.5)*0.25,d=470+(R()-.5)*60;pts.push({x:c.x+Math.cos(a)*d,y:c.y+Math.sin(a)*d});}}
+    else while(pts.length<n&&tries<20000){tries++;const a=R()*Math.PI*2,d=(ri===0?420:360)+Math.sqrt(R())*(ri===0?360:320),p={x:c.x+Math.cos(a)*d,y:c.y+Math.sin(a)*d};
+      if(pts.some(q=>Math.hypot(q.x-p.x,q.y-p.y)<255))continue;pts.push(p);}
+    pts.sort((a,b)=>dist(a,c)-dist(b,c));
+    if(ri>0){const{v,c:cost}=value(k);ISL.push({k:k++,x:G.x,y:G.y,r:125,seed:500+ri*37,type:'port',reg:ri,name:G.port,fav:G.fav,v,base:cost,cost:cost*1.5});}
+    const pat=G.pattern||'RRBRBRB';let rr=0,bb=0;
+    pts.forEach((p,i)=>{const{v,c:cost}=value(k),o={k:k++,x:p.x,y:p.y,seed:101+k*17,v,base:cost,cost,reg:ri};
+      if(pat[i]==='R'){o.type='res';o.good=G.res[rr++];o.r=46+R()*16;o.rate=v/GOOD[o.good].price;if(!firstSeen[o.good]){firstSeen[o.good]=1;o.name=FIRST_NAME[o.good];}else o.name=gen(G.biome);}
+      else{o.type='biz';o.biz=G.biz[bb++];o.r=38+R()*10;o.cost=cost*(o.biz==='trade'?1:0.6);o.name=gen(G.biome);}
+      ISL.push(o);});
+  });
+  const a=162*Math.PI/180;ISL.push({k:k++,x:HOME.x+Math.cos(a)*1550,y:HOME.y+Math.sin(a)*1550,r:95,seed:777,type:'navy',reg:-1,name:'Fort Vigil',v:1,base:Infinity,cost:Infinity});
 })();
 const NAVYBASE=ISL.find(I=>I.type==='navy');
-function route(I){const dx=I.x-HOME.x,dy=I.y-HOME.y,L=Math.hypot(dx,dy),ux=dx/L,uy=dy/L;
-  return {ax:HOME.x+ux*(HOME.r+6),ay:HOME.y+uy*(HOME.r+6),bx:I.x-ux*(I.r+6),by:I.y-uy*(I.r+6),ux,uy,len:L-HOME.r-I.r-12};}
-const ROUTES=ISL.map(route);
+const HUBS=ISL.filter(I=>I.type==='port');
+const hubOf=I=>I.reg>0?HUBS.find(H=>H.reg===I.reg):HOME;
+function route(I,T){const dx=I.x-T.x,dy=I.y-T.y,L=Math.hypot(dx,dy),ux=dx/L,uy=dy/L;
+  return {ax:T.x+ux*(T.r+8),ay:T.y+uy*(T.r+8),bx:I.x-ux*(I.r+8),by:I.y-uy*(I.r+8),ux,uy,len:L-T.r-I.r-16};}
+const ROUTES=ISL.map(I=>I.type==='port'?route(I,HOME):I.type==='navy'?null:route(I,hubOf(I)));
 const GOALS=[
-  {id:'isl',    name:'Island Collector', icon:'isle',     tiers:[3,6,10,15,20,30,40,42], get:()=>ownedCount(),    text:n=>`Own ${n} islands at once`},
-  {id:'gold',   name:'Treasure Hoard',   icon:'coin',     tiers:[1e3,1e5,1e7,1e9,1e12,1e15,1e18], get:()=>S.totalEarned, text:n=>`Earn ${fmt(n)} gold, all time`},
-  {id:'chart',  name:'Explorer',         icon:'spyglass', tiers:[5,10,20,35,49],      get:()=>chartedCount(),  text:n=>`Chart ${n} islands`},
-  {id:'charter',name:'Friend of the Ports',icon:'town',   tiers:[1,3,6],              get:()=>charterCount(),  text:n=>`Sign ${n} port charter${n>1?'s':''}`},
+  {id:'isl',    name:'Island Collector', icon:'isle',     tiers:[3,6,10,15,20,30,40,49], get:()=>ownedCount()+1, text:n=>`Own ${n} places, counting Port Ruin`},
+  {id:'gold',   name:'Treasure Hoard',   icon:'coin',     tiers:[1e3,1e5,1e7,1e9,1e12,1e15,1e18,1e21], get:()=>S.totalEarned, text:n=>`Earn ${fmt(n)} gold, all time`},
+  {id:'chart',  name:'Explorer',         icon:'spyglass', tiers:[10,20,30,40,49],     get:()=>chartedCount()+1,text:n=>`Chart ${n} places`},
+  {id:'ally',   name:'Lord of the Ports',icon:'town',     tiers:[1,3,5],              get:()=>allyCount(),     text:n=>`Ally with ${n} major port${n>1?'s':''}`},
   {id:'plunder',name:'Scourge of the Seas',icon:'skull',  tiers:[1,5,25,100,300],     get:()=>S.life.plunder,  text:n=>`Plunder ${n} merchant ship${n>1?'s':''}`},
   {id:'navy',   name:'Navy Bane',        icon:'cannon',   tiers:[1,5,25,100],         get:()=>S.life.navy,     text:n=>`Sink ${n} navy frigate${n>1?'s':''}`},
+  {id:'rival',  name:'Rival Hunter',     icon:'flagship', tiers:[1,4,12,30],          get:()=>S.life.rival,    text:n=>`Beat rival captains ${n} time${n>1?'s':''}`},
+  {id:'ghost',  name:'Ghost Buster',     icon:'ghost',    tiers:[1,5,20,50],          get:()=>S.life.ghost,    text:n=>`Send ${n} ghost ship${n>1?'s':''} back to the deep`},
   {id:'flot',   name:'Beachcomber',      icon:'barrel',   tiers:[10,50,200,1000],     get:()=>S.life.flotsam,  text:n=>`Fish ${n} pieces of flotsam from the sea`},
   {id:'dig',    name:'Treasure Hunter',  icon:'chest',    tiers:[1,5,20,60],          get:()=>S.life.dig,      text:n=>`Dig up ${n} buried chest${n>1?'s':''}`},
 ];
@@ -368,18 +403,20 @@ function freshState(keep){
   return {
     gold:0, pearls:keep?keep.pearls:5, infamy:keep?keep.infamy:0, retires:keep?keep.retires:0,
     runEarned:0, totalEarned:keep?keep.totalEarned:0, heat:0, time:0, pearlAcc:0,
-    isl:ISL.map(I=>({owned:I.k===0,hands:1,hold:1,hull:0,stock:0,lvl:1,charter:false,fleet:I.type==='res'?[{t:0,dir:1,load:0,sunk:0}]:[]})),
+    isl:ISL.map(I=>({owned:I.k===0,hands:1,hold:1,hull:0,stock:0,lvl:1,
+      fleet:I.type==='res'?[{t:0,dir:1,load:0,sunk:0}]:[],
+      ...(I.type==='port'?{ships:1,chold:1,hstock:{},convoys:[{t:0,dir:1,load:{},sunk:0}]}:{})})),
     store:Object.fromEntries(GOODS.map(g=>[g.id,0])), seen:{timber:true},
     port, flag:{built:false,cannon:1,hull:1,hp:100,x:ANCHOR.x,y:ANCHOR.y,a:0,state:'idle'},
-    auto:{}, keep:{}, boost:{winds:0,grog:0,overtime:0},
-    bounties:[], cnt:{haul:{},craft:{},sold:0,plunder:0,navy:0,flotsam:0,dig:0}, bid:0,
-    life:keep?keep.life:{plunder:0,navy:0,flotsam:0,dig:0}, goals:keep?keep.goals:{},
+    auto:{}, keep:{}, boost:{winds:0,grog:0,overtime:0}, rivals:keep&&keep.rivals?keep.rivals:{},
+    bounties:[], cnt:{haul:{},craft:{},sold:0,plunder:0,navy:0,flotsam:0,dig:0,rival:0,ghost:0}, bid:0,
+    life:keep?Object.assign({plunder:0,navy:0,flotsam:0,dig:0,rival:0,ghost:0},keep.life):{plunder:0,navy:0,flotsam:0,dig:0,rival:0,ghost:0}, goals:keep?keep.goals:{},
     mapX:null, mult:'1', tab:'islands', ifilter:'mine', layout:keep?keep.layout:'auto', lastSave:Date.now(), cam:null,
   };
 }
 let S=freshState();
-let merchants=[], navy=[], flotsam=[], parts=[], storm=null, battle=null, uid=0, event=null;
-let wind={a:0.6,s:0.8,target:0.6}, timers={merchant:15,navy:60,flotsam:2,storm:120,fort:0,event:420};
+let merchants=[], foes=[], flotsam=[], parts=[], storm=null, battle=null, uid=0, event=null;
+let wind={a:0.6,s:0.8,target:0.6}, timers={merchant:15,navy:60,flotsam:2,storm:120,fort:0,event:420,rival:480,ghost:60};
 let flash=0, BON={light:0,market:0,pearl:0,wright:0,look:0}, charted=[];
 
 /* =================== FORMULAS =================== */
@@ -400,12 +437,22 @@ function boatSpeed(k){return HULLS[S.isl[k].hull].speed*(boostOn('winds')?2:1)*(
 function haul(k){const s=S.isl[k];return s.fleet.length*cargo(k)/(2*ROUTES[k].len/boatSpeed(k));}
 function flow(k){return Math.min(prod(k),haul(k));}
 function tradeIncome(k){const L=S.isl[k].lvl;return 0.8*ISL[k].v*L*Math.pow(1.05,L-1)*infMult();}
-function charterMult(id){let m=1;for(const I of ISL)if(I.type==='port'&&S.isl[I.k].charter&&I.fav.includes(id))m+=0.3;return m;}
+const regionRes=r=>ISL.filter(I=>I.type==='res'&&I.reg===r&&S.isl[I.k].owned);
+const convoySpeed=()=>50*(boostOn('winds')?2:1)*(1+0.03*BON.light);
+function regionFlow(k){return regionRes(ISL[k].reg).reduce((a,I)=>a+flow(I.k),0);}
+function convoyCap(k){const s=S.isl[k];return Math.max(40,regionFlow(k)*(2*ROUTES[k].len/convoySpeed())*0.7)*(1+0.35*(s.chold-1))*(1+0.04*BON.wright);}
+function convoyHaul(k){const s=S.isl[k];return s.convoys.length*convoyCap(k)/(2*ROUTES[k].len/convoySpeed());}
+const convoyCost=k=>upBase(k)*20*Math.pow(4,S.isl[k].convoys.length-1);
+const choldCost=k=>upBase(k)*8*Math.pow(1.35,S.isl[k].chold-1);
+const hubStockTotal=k=>Object.values(S.isl[k].hstock||{}).reduce((a,b)=>a+b,0);
+function charterMult(id){let m=1;for(const H of HUBS)if(S.isl[H.k].owned&&H.fav.includes(id))m+=0.3;return m;}
 function price(id){return GOOD[id].price*infMult()*(1+0.02*BON.market)*charterMult(id)*(evOn('fest')?1.5:1);}
 function potential(){let v=0;for(const I of ISL){if(!S.isl[I.k].owned)continue;if(I.type==='res')v+=flow(I.k)*price(I.good);else if(I.biz==='trade')v+=tradeIncome(I.k);}return Math.max(1,v);}
 const ownedCount=()=>S.isl.filter(s=>s.owned).length;
-const charterCount=()=>ISL.filter(I=>I.type==='port'&&S.isl[I.k].charter).length;
+const allyCount=()=>HUBS.filter(H=>S.isl[H.k].owned).length;
 const chartedCount=()=>charted.filter(Boolean).length;
+const regionOpen=r=>r===0||HUBS.some(H=>H.reg===r&&S.isl[H.k].owned);
+const claimable=I=>charted[I.k]&&I.type!=='navy'&&!S.isl[I.k].owned&&(I.type==='port'||regionOpen(I.reg));
 const handsCost=(k,l)=>upBase(k)*Math.pow(1.2,l-1);
 const holdCost=(k,l)=>upBase(k)*1.3*Math.pow(1.22,l-1);
 const boatCost=k=>upBase(k)*6*Math.pow(5,S.isl[k].fleet.length-1);
@@ -426,15 +473,17 @@ function bulk(kind,k){
   for(;n<+S.mult;n++)c+=f(k,lvl+n); return {n,c};
 }
 function eta(cost){const need=cost-S.gold;if(need<=0)return 'now';const t=need/potential();return t<60?'under a minute':t<3600?Math.ceil(t/60)+' min':dur(t);}
+function portTier(){const b=BUILDINGS.filter(x=>S.port[x.id].built).length+allyCount()*2;return b>=14?4:b>=9?3:b>=5?2:b>=2?1:0;}
+const PORT_TIERS=['Shanty Harbor','Pirate Town','Free Harbor','Grand Harbor','Pirate Capital'];
 
 /* =================== CHARTING =================== */
-const chartR=()=>560+60*BON.look;
-function chartSources(){return [HOME,...ISL.filter(I=>S.isl[I.k].owned||(I.type==='port'&&S.isl[I.k].charter))];}
+const chartR=()=>520+60*BON.look;
+function chartSources(){return [{x:HOME.x,y:HOME.y,r:900},...ISL.filter(I=>S.isl[I.k].owned).map(I=>({x:I.x,y:I.y,r:I.type==='port'?950:chartR()}))];}
 function recomputeChart(announce){
-  const R=chartR(),src=chartSources(),before=chartedCount();
-  charted=ISL.map(I=>src.some(s=>Math.hypot(s.x-I.x,s.y-I.y)<R));
+  const src=chartSources(),before=chartedCount();
+  charted=ISL.map(I=>I.type==='port'||I.type==='navy'||src.some(s=>Math.hypot(s.x-I.x,s.y-I.y)<s.r));
   const gained=chartedCount()-before;
-  if(announce&&gained>0){toast(`Your lookouts charted ${gained} new island${gained>1?'s':''}!`);SFX.discover();}
+  if(announce&&gained>0){toast(`Your lookouts charted ${gained} new place${gained>1?'s':''}!`);SFX.discover();}
   fogDirty=true;
 }
 
@@ -442,19 +491,35 @@ function recomputeChart(announce){
 let incomeWin=0,incomeRate=0;
 function earn(x){S.gold+=x;S.runEarned+=x;S.totalEarned+=x;incomeWin+=x;}
 function sell(id,q,mult=1){q=Math.min(q,S.store[id]);if(q<=0)return 0;const v=q*price(id)*mult;S.store[id]-=q;earn(v);S.cnt.sold+=v;return v;}
-function addStore(id,q){const room=Math.max(0,cap()-S.store[id]);const d=Math.min(room,q);S.store[id]+=d;if(d>0)S.seen[id]=true;return d;}
-function boatPos(k,b){const R=ROUTES[k],lane=b.dir===1?8:-8;
-  return {x:R.ax+(R.bx-R.ax)*b.t-R.uy*lane, y:R.ay+(R.by-R.ay)*b.t+R.ux*lane, a:Math.atan2(R.uy,R.ux)+(b.dir===1?0:Math.PI)};}
+function addStore(id,q){const room=Math.max(0,cap()-S.store[id]);const d=Math.min(room,q);S.store[id]+=d;if(d>0){S.seen[id]=true;if(GOOD[id].raw)S.cnt.haul[id]=(S.cnt.haul[id]||0)+d;}return d;}
+function hubAdd(k,id,q){const st=S.isl[k].hstock,room=Math.max(0,cap()-(st[id]||0)),d=Math.min(room,q);st[id]=(st[id]||0)+d;if(d>0)S.seen[id]=true;return d;}
+function lanePos(R,t,dir,lane){return {x:R.ax+(R.bx-R.ax)*t-R.uy*(dir===1?lane:-lane), y:R.ay+(R.by-R.ay)*t+R.ux*(dir===1?lane:-lane), a:Math.atan2(R.uy,R.ux)+(dir===1?0:Math.PI)};}
+const boatPos=(k,b)=>lanePos(ROUTES[k],b.t,b.dir,8);
+const convoyPos=(k,c)=>lanePos(ROUTES[k],c.t,c.dir,16);
 function windMult(a){return 1+0.25*wind.s*Math.cos(a-wind.a);}
 function stormMult(p){return storm&&Math.hypot(p.x-storm.x,p.y-storm.y)<storm.r?0.5:1;}
+const loadSum=l=>Object.values(l||{}).reduce((a,b)=>a+b,0);
 function econ(dt,live){
   S.time+=dt; calcBonus();
   const c=cap();
   for(const I of ISL){
     const s=S.isl[I.k]; if(!s.owned)continue;
     if(I.type==='biz'){if(I.biz==='trade')earn(tradeIncome(I.k)*dt);continue;}
+    if(I.type==='port'){ // convoys: hub -> Port Ruin
+      const R=ROUTES[I.k],sp=convoySpeed();
+      for(const cv of s.convoys){
+        if(cv.sunk>0){cv.sunk-=dt;if(cv.sunk<=0){cv.t=0;cv.dir=1;cv.load={};cv.sunk=0;}continue;}
+        let m=sp;if(live){const p=convoyPos(I.k,cv);m*=windMult(p.a)*stormMult(p);}
+        const dtt=m*dt/R.len;
+        if(cv.dir===1){cv.t+=dtt;if(cv.t>=1){cv.t=1;const tot=hubStockTotal(I.k),capU=convoyCap(I.k),f=tot>0?Math.min(1,capU/tot):0;cv.load={};
+          for(const[g,q]of Object.entries(s.hstock)){const take=q*f;if(take>0){cv.load[g]=take;s.hstock[g]-=take;}}cv.dir=-1;}}
+        else if(cv.t>0){cv.t-=dtt;if(cv.t<=0)cv.t=0;}
+        if(cv.dir===-1&&cv.t<=0){let left=0;for(const g in cv.load){const d=addStore(g,cv.load[g]);cv.load[g]-=d;if(cv.load[g]<0.01)delete cv.load[g];else left+=cv.load[g];}
+          if(left<0.01){cv.load={};cv.dir=1;}}
+      }
+      continue;}
     if(I.type!=='res')continue;
-    const k=I.k; s.stock=Math.min(c,s.stock+prod(k)*dt);
+    const k=I.k,toHub=I.reg>0,H=toHub?hubOf(I):null; s.stock=Math.min(c,s.stock+prod(k)*dt);
     const R=ROUTES[k],sp=boatSpeed(k);
     for(const b of s.fleet){
       if(b.sunk>0){b.sunk-=dt;if(b.sunk<=0){b.t=0;b.dir=1;b.load=0;b.sunk=0;}continue;}
@@ -462,7 +527,7 @@ function econ(dt,live){
       const dtt=m*dt/R.len;
       if(b.dir===1){b.t+=dtt;if(b.t>=1){b.t=1;b.load=Math.min(cargo(k),s.stock);s.stock-=b.load;b.dir=-1;}}
       else if(b.t>0){b.t-=dtt;if(b.t<=0)b.t=0;}
-      if(b.dir===-1&&b.t<=0){const g=I.good,d=addStore(g,b.load);b.load-=d;S.cnt.haul[g]=(S.cnt.haul[g]||0)+d;if(b.load<0.01){b.load=0;b.dir=1;}}
+      if(b.dir===-1&&b.t<=0){const d=toHub?hubAdd(H.k,I.good,b.load):addStore(I.good,b.load);b.load-=d;if(b.load<0.01){b.load=0;b.dir=1;}}
     }
   }
   for(const b of BUILDINGS){
@@ -489,17 +554,17 @@ function econ(dt,live){
 }
 
 /* =================== WORLD EVENTS =================== */
-function edgePoint(){const a=Math.random()*Math.PI*2;return{x:HOME.x+Math.cos(a)*1900,y:HOME.y+Math.sin(a)*1900};}
-function tier(){return ownedCount();}
+function tier(){return Math.max(1,ownedCount());}
 function ownedRes(){return ISL.filter(I=>I.type==='res'&&S.isl[I.k].owned).map(I=>I.k);}
-function freeDocks(){const n=2+(charterCount()>=2?1:0);return DOCKS.slice(0,n).filter(d=>!merchants.some(m=>m.spot===d));}
+function freeDocks(){const a=allyCount(),n=2+(a>=2?1:0)+(a>=4?1:0);return DOCKS.slice(0,n).filter(d=>!merchants.some(m=>m.spot===d));}
+function openWater(nearHome){for(let n=0;n<60;n++){const a=Math.random()*Math.PI*2,d=nearHome?rand(900,1500):rand(800,2600),p={x:clamp(HOME.x+Math.cos(a)*d,200,WORLD-200),y:clamp(HOME.y+Math.sin(a)*d,200,WORLD-200)};
+  if(!ISL.some(I=>dist(p,I)<I.r+260)&&dist(p,HOME)>HOME.r+500)return p;}return{x:HOME.x+1200,y:HOME.y};}
 function spawnMerchant(){
   const spot=freeDocks()[0]; if(!spot)return false;
-  const t=tier(),ports=ISL.filter(I=>I.type==='port'),from=Math.random()<0.75?pick(ports):null;
-  const e=from?{x:from.x+rand(-40,40),y:from.y+from.r+20}:edgePoint();
+  const t=tier(),from=pick(HUBS),e={x:from.x+rand(-60,60),y:from.y+from.r+30};
   const pool=GOODS.filter(g=>S.seen[g.id]),want=pick(pool).id,pot=potential(),li=pick(ownedRes());
-  const hp=60*Math.pow(1.38,t-1)*rand(.8,1.3),rich=evOn('fleet')?3:1;
-  const m={id:++uid,kind:'merchant',name:'The '+pick(NAMES_A)+' '+pick(NAMES_B),from:from?from.name:'the open sea',x:e.x,y:e.y,ex:e.x,ey:e.y,a:0,spot,state:'arrive',timer:120,
+  const hp=60*Math.pow(1.38,Math.min(t,48)-1)*rand(.8,1.3),rich=evOn('fleet')?3:1;
+  const m={id:++uid,kind:'merchant',name:'The '+pick(NAMES_A)+' '+pick(NAMES_B),from:from.name,x:e.x,y:e.y,ex:e.x,ey:e.y,a:0,spot,state:'arrive',timer:120,
     want,mult:pick([2,2.25,2.5,3]),limit:Math.max(5,Math.ceil(pot*120/GOOD[want].price)),sold:0,
     hp,max:hp,atk:5*Math.pow(1.32,t-1),gold:pot*rand(40,80)*rich,
     lootGood:ISL[li].good,lootQty:Math.ceil(prod(li)*45),stripe:pick(STRIPES),bob:Math.random()*6};
@@ -507,15 +572,22 @@ function spawnMerchant(){
   toast(`${m.name} is sailing in from ${m.from}. Wants ${GOOD[want].name}.`);SFX.bell();
   return true;
 }
-function spawnNavy(){
-  const t=tier(),e=NAVYBASE?{x:NAVYBASE.x,y:NAVYBASE.y+NAVYBASE.r}:edgePoint(),hp=150*Math.pow(1.38,t-1);
-  navy.push({id:++uid,kind:'navy',name:pick(['HMS Resolve','HMS Vigilant','HMS Thunder','HMS Warden','HMS Gallant']),x:e.x,y:e.y,ex:e.x,ey:e.y,a:0,state:'hunt',target:null,caps:0,
-    hp,max:hp,atk:9*Math.pow(1.34,t-1),gold:potential()*rand(80,140),bob:Math.random()*6});
-  toast('A navy frigate has left Fort Vigil to hunt your boats! Tap it to fight.',true);SFX.alarm();
-}
+function foeStats(kind,lvl=1){const t=tier();
+  if(kind==='navy')return{hp:150*Math.pow(1.38,t-1),atk:9*Math.pow(1.34,t-1),gold:potential()*rand(80,140)};
+  if(kind==='rival')return{hp:220*Math.pow(1.38,t-1)*Math.pow(1.25,lvl-1),atk:12*Math.pow(1.34,t-1)*Math.pow(1.15,lvl-1),gold:potential()*rand(200,320)*(1+0.2*lvl)};
+  return{hp:180*Math.pow(1.38,t-1),atk:11*Math.pow(1.34,t-1),gold:potential()*rand(120,200)};}
+function spawnNavy(){const e={x:NAVYBASE.x,y:NAVYBASE.y+NAVYBASE.r},st=foeStats('navy');
+  foes.push({id:++uid,kind:'navy',name:pick(['HMS Resolve','HMS Vigilant','HMS Thunder','HMS Warden','HMS Gallant']),x:e.x,y:e.y,ex:e.x,ey:e.y,a:0,state:'hunt',target:null,caps:0,hp:st.hp,max:st.hp,atk:st.atk,gold:st.gold,bob:Math.random()*6});
+  toast('A navy frigate has left Fort Vigil to hunt your boats! Tap it to fight.',true);SFX.alarm();}
+function spawnRival(){const R=pick(RIVALS),lvl=S.rivals[R.id]||1,st=foeStats('rival',lvl),e=openWater(false);
+  foes.push({id:++uid,kind:'rival',rid:R.id,name:R.name+(lvl>1?` (${['','','II','III','IV','V','VI','VII','VIII'][Math.min(lvl,8)]||lvl})`:''),x:e.x,y:e.y,ex:e.x,ey:e.y,a:0,state:'hunt',target:null,caps:0,hp:st.hp,max:st.hp,atk:st.atk,gold:st.gold,lvl,bob:Math.random()*6});
+  toast(`${R.name}: "${pick(R.taunts)}"`,true);SFX.horn();}
+function spawnGhost(){const M=HUBS.find(H=>H.reg===5),e=S.isl[M.k].owned||Math.random()<0.5?{x:M.x+rand(-400,400),y:M.y+rand(-400,400)}:openWater(true),st=foeStats('ghost');
+  foes.push({id:++uid,kind:'ghost',name:pick(['The Weeping Widow','The Drowned Lantern','The Hollow Crown','The Pale Wanderer','The Mournful Gull']),x:e.x,y:e.y,ex:e.x,ey:e.y,a:0,state:'hunt',target:null,caps:0,hp:st.hp,max:st.hp,atk:st.atk,gold:st.gold,bob:Math.random()*6,fade:0});
+  toast('A ghost ship has risen from the mist! It only sails at night.',true);SFX.ghost();}
 function onIsland(p,pad){return ISL.some(I=>dist(p,I)<I.r+pad)||dist(p,HOME)<HOME.r+pad+10;}
 function spawnFlotsam(){
-  const c=viewCenter(),R=Math.min(700,Math.max(250,viewRadius()));
+  const c=viewCenter(),R=Math.min(800,Math.max(250,viewRadius()));
   for(let k=0;k<25;k++){
     const a=Math.random()*Math.PI*2,d=Math.sqrt(Math.random())*R,p={x:clamp(c.x+Math.cos(a)*d,80,WORLD-80),y:clamp(c.y+Math.sin(a)*d,80,WORLD-80)};
     if(onIsland(p,34)||!inChart(p))continue;
@@ -524,103 +596,121 @@ function spawnFlotsam(){
     flotsam.push({id:++uid,x:p.x,y:p.y,kind,life:kind==='whale'?24:34,bob:Math.random()*6,born:0});return;
   }
 }
-function inChart(p){const R=chartR();return chartSources().some(s=>Math.hypot(s.x-p.x,s.y-p.y)<R);}
+function inChart(p){return chartSources().some(s=>Math.hypot(s.x-p.x,s.y-p.y)<s.r);}
 function moveTo(o,tx,ty,sp,dt){const dx=tx-o.x,dy=ty-o.y,d=Math.hypot(dx,dy);if(d<1)return true;
   const a=Math.atan2(dy,dx);o.a=a;const m=sp*windMult(a)*stormMult(o)*dt;if(m>=d){o.x=tx;o.y=ty;return true;}o.x+=dx/d*m;o.y+=dy/d*m;return false;}
 function puff(x,y,kind,n=1,color){for(let k=0;k<n;k++)parts.push({x:x+rand(-4,4),y:y+rand(-4,4),vx:rand(-10,10),vy:rand(-16,-2),life:kind==='smoke'?1.6:0.9,max:kind==='smoke'?1.6:0.9,kind,color,r:rand(4,8)});}
 function floatText(x,y,text,color='#ffd86a'){parts.push({x,y,vx:0,vy:-24,life:1.5,max:1.5,kind:'text',text,color});}
 function startEvent(){const E=pick(EVENTS);event={id:E.id,until:180};timers.merchant=Math.min(timers.merchant,3);toast(`${E.name}! ${E.desc.split('.')[0]}.`);SFX.fanfare();}
+function carriers(){const L=[];
+  for(const k of ownedRes())for(const b of S.isl[k].fleet)if(b.sunk<=0)L.push({kind:'boat',k,b});
+  for(const H of HUBS)if(S.isl[H.k].owned)for(const c of S.isl[H.k].convoys)if(c.sunk<=0)L.push({kind:'convoy',k:H.k,b:c});
+  return L;}
+const carrierPos=t=>t.kind==='boat'?boatPos(t.k,t.b):convoyPos(t.k,t.b);
+const carrierLoad=t=>t.kind==='boat'?t.b.load:loadSum(t.b.load);
+function validTarget(t){const s=S.isl[t.k];return s&&s.owned&&(t.kind==='boat'?s.fleet:s.convoys).includes(t.b)&&t.b.sunk<=0;}
+function pickTarget(n){const list=carriers().map(t=>{const p=carrierPos(t),ld=carrierLoad(t)>0;return{...t,w:(t.kind==='convoy'?(n.kind==='rival'?6:3):1)*(ld?3:1)/(1+dist(p,n)/700)};});
+  if(!list.length)return null;const tot=list.reduce((a,x)=>a+x.w,0);let r=Math.random()*tot;for(const x of list){r-=x.w;if(r<=0)return x;}return list[0];}
+function capture(n,t){const p=carrierPos(t),I=ISL[t.k];puff(p.x,p.y,'splash',6);SFX.splash();
+  let what='';if(t.kind==='boat'){const lost=t.b.load;t.b.load=0;t.b.sunk=15;what=`a boat from ${I.name}${lost>0?` and its ${fmt(lost)} ${GOOD[I.good].name}`:''}`;}
+  else{const lost=loadSum(t.b.load);t.b.load={};t.b.sunk=25;what=`a convoy from ${I.name}${lost>0?` carrying ${fmt(lost)} goods`:''}`;}
+  toast(`${n.name} ${n.kind==='ghost'?'dragged under':'captured'} ${what}!`,true);}
 function world(dt){
   if(Math.random()<dt/25)wind.target=wind.a+rand(-1.2,1.2);
   wind.a+=(wind.target-wind.a)*dt*0.15; wind.s=0.65+0.3*Math.sin(S.time/40);
   if(event){event.until-=dt;if(event.until<=0){event=null;timers.event=rand(600,1100);}}
   else{timers.event-=dt;if(timers.event<=0)startEvent();}
-  timers.merchant-=dt; if(timers.merchant<=0){timers.merchant=evOn('fleet')?rand(10,18):rand(45,85)/(1+0.15*charterCount());spawnMerchant();}
+  timers.merchant-=dt; if(timers.merchant<=0){timers.merchant=evOn('fleet')?rand(10,18):rand(40,75)/(1+0.15*allyCount());spawnMerchant();}
   timers.flotsam-=dt; if(timers.flotsam<=0){timers.flotsam=rand(5,10)/(evOn('rush')?3:1)/(1+0.04*BON.look);if(flotsam.length<(evOn('rush')?12:7))spawnFlotsam();}
-  if(S.heat>=25){timers.navy-=dt;if(timers.navy<=0){timers.navy=Math.max(30,140-S.heat);if(navy.length<2)spawnNavy();}}
-  else timers.navy=Math.max(timers.navy,20);
-  timers.storm-=dt; if(timers.storm<=0&&!storm){timers.storm=rand(160,280);const c=viewCenter(),a=Math.random()*Math.PI*2,e={x:c.x+Math.cos(a)*700,y:c.y+Math.sin(a)*700},tx=c.x+rand(-200,200),ty=c.y+rand(-200,200),d=Math.hypot(tx-e.x,ty-e.y);
-    storm={x:e.x,y:e.y,vx:(tx-e.x)/d*16,vy:(ty-e.y)/d*16,r:160,life:95};}
+  const nNavy=foes.filter(f=>f.kind==='navy').length;
+  if(S.heat>=25){timers.navy-=dt;if(timers.navy<=0){timers.navy=Math.max(30,140-S.heat);if(nNavy<2)spawnNavy();}} else timers.navy=Math.max(timers.navy,20);
+  if(ownedCount()>=6){timers.rival-=dt;if(timers.rival<=0){timers.rival=rand(420,780);if(!foes.some(f=>f.kind==='rival'))spawnRival();}}
+  const night=lightLevels().night;
+  if(night>0.15&&ownedCount()>=10){timers.ghost-=dt;if(timers.ghost<=0){timers.ghost=rand(70,150);if(foes.filter(f=>f.kind==='ghost').length<2)spawnGhost();}}
+  timers.storm-=dt; if(timers.storm<=0&&!storm){timers.storm=rand(160,280);const c=viewCenter(),a=Math.random()*Math.PI*2,e={x:c.x+Math.cos(a)*800,y:c.y+Math.sin(a)*800},tx=c.x+rand(-200,200),ty=c.y+rand(-200,200),d=Math.hypot(tx-e.x,ty-e.y);
+    storm={x:e.x,y:e.y,vx:(tx-e.x)/d*18,vy:(ty-e.y)/d*18,r:180,life:100};}
   if(storm){storm.x+=storm.vx*dt;storm.y+=storm.vy*dt;storm.life-=dt;if(Math.random()<dt*0.3){flash=1;SFX.thunder();}if(storm.life<=0)storm=null;}
   flash=Math.max(0,flash-dt*4);
   for(const f of flotsam){f.life-=dt;f.born+=dt;if(f.kind!=='whale'){f.x+=Math.cos(wind.a)*5*dt;f.y+=Math.sin(wind.a)*5*dt;}else if(Math.random()<dt*0.6)puff(f.x+8,f.y-4,'splash',2);}
   flotsam=flotsam.filter(f=>f.life>0);
   for(const m of merchants){
-    if(m.state==='arrive'){if(moveTo(m,m.spot.x,m.spot.y,32,dt)){m.state='docked';m.a=-Math.PI/2+0.3;}}
+    if(m.state==='arrive'){if(moveTo(m,m.spot.x,m.spot.y,60,dt)){m.state='docked';m.a=-Math.PI/2+0.3;}}
     else if(m.state==='docked'){m.timer-=dt;
       if(m.autoPop>0&&(m.popT=(m.popT||0)-dt)<=0){m.popT=2;floatText(m.x,m.y-46,'+'+fmt(m.autoPop));m.autoPop=0;}
       if(m.timer<=0||(m.autoQ&&m.limit-m.sold<1&&m.timer>8)){if(m.timer>8)m.timer=8;if(m.timer<=0){m.state='leave';if(m.autoQ)toast(`${m.name} sailed off. Your clerks sold them ${fmt(m.autoQ)} ${GOOD[m.want].name} for ${fmt(m.autoV)} gold.`);}}}
-    else if(m.state==='leave'){if(moveTo(m,m.ex,m.ey,32,dt))m.gone=true;}
+    else if(m.state==='leave'){if(moveTo(m,m.ex,m.ey,60,dt))m.gone=true;}
     else if(m.state==='sinking'){m.sink-=dt;if(m.sink<=0)m.gone=true;}
   }
   merchants=merchants.filter(m=>!m.gone);
-  for(const n of navy){
+  for(const n of foes){
+    if(n.kind==='ghost'&&night<0.05&&n.state!=='sinking'&&n.state!=='battle'){n.state='fade';}
+    if(n.state==='fade'){n.fade+=dt/3;if(n.fade>=1)n.gone=true;continue;}
     if(n.state==='hunt'){
       if(!n.target||!validTarget(n.target)){n.target=pickTarget(n);if(!n.target){n.state='leave';continue;}}
-      const p=boatPos(n.target.k,n.target.b);
-      if(moveTo(n,p.x,p.y,34,dt)||dist(n,p)<14){
-        const b=n.target.b,lost=b.load; b.load=0;b.sunk=15;
-        puff(p.x,p.y,'splash',6);SFX.splash(); toast(`${n.name} sank a boat from ${ISL[n.target.k].name}${lost>0?` and took ${fmt(lost)} ${GOOD[ISL[n.target.k].good].name}`:''}.`,true);
-        n.caps++;n.target=null;if(n.caps>=3)n.state='leave';
-      }
-    } else if(n.state==='leave'){if(moveTo(n,n.ex,n.ey,34,dt))n.gone=true;}
+      const p=carrierPos(n.target),sp=n.kind==='ghost'?44:n.kind==='rival'?48:40;
+      if(moveTo(n,p.x,p.y,sp,dt)||dist(n,p)<16){capture(n,n.target);n.caps++;n.target=null;if(n.caps>=3){n.state='leave';if(n.kind==='rival')toast(`${n.name} sails off laughing with your cargo.`,true);}}
+    } else if(n.state==='leave'){if(moveTo(n,n.ex,n.ey,44,dt))n.gone=true;}
     else if(n.state==='sinking'){n.sink-=dt;if(n.sink<=0)n.gone=true;}
   }
-  navy=navy.filter(n=>!n.gone);
+  foes=foes.filter(n=>!n.gone);
   if(S.port.fort.built){timers.fort-=dt;if(timers.fort<=0){timers.fort=2.5;
     const fx=HOME.x+BLD.fort.pos[0],fy=HOME.y+BLD.fort.pos[1];
-    for(const n of navy){if(n.state!=='sinking'&&Math.hypot(n.x-fx,n.y-fy)<300){puff(fx,fy,'smoke',3);puff(n.x,n.y,'splash',3);SFX.cannon(0.5);n.hp-=n.max*0.1;if(n.hp<=0)sinkShip(n,'fort');}}}}
+    for(const n of foes){if(!['sinking','fade'].includes(n.state)&&Math.hypot(n.x-fx,n.y-fy)<380){puff(fx,fy,'smoke',3);puff(n.x,n.y,'splash',3);SFX.cannon(0.5);n.hp-=n.max*0.1;if(n.hp<=0)sinkShip(n,'fort');}}}}
   flagUpdate(dt);
   for(const p of parts){p.life-=dt;p.x+=p.vx*dt;p.y+=p.vy*dt;if(p.kind==='smoke'){p.r+=dt*6;p.vy*=0.98;}}
   parts=parts.filter(p=>p.life>0);
 }
-function validTarget(t){const s=S.isl[t.k];return s&&s.owned&&s.fleet.includes(t.b)&&t.b.sunk<=0;}
-function pickTarget(n){const list=[];for(const k of ownedRes())S.isl[k].fleet.forEach(b=>{if(b.sunk<=0){const p=boatPos(k,b);list.push({k,b,w:(b.load>0?3:1)/(1+dist(p,n)/600)});}});
-  if(!list.length)return null;const tot=list.reduce((a,x)=>a+x.w,0);let r=Math.random()*tot;for(const x of list){r-=x.w;if(r<=0)return x;}return list[0];}
 
 /* =================== FLAGSHIP & BATTLE =================== */
 function canRaid(){const f=S.flag;return f.built&&f.state==='idle'&&f.hp>=flagMax()*0.5&&!battle;}
 function raidWhy(){return !S.flag.built?'Build your flagship at the Shipyard first.':S.flag.state!=='idle'?'Your flagship is already at sea.':S.flag.hp<flagMax()*0.5?'Your flagship is still being repaired.':'';}
 function raid(target){
-  if(!canRaid()||!target||target.state==='sinking')return;
+  if(!canRaid()||!target||['sinking','fade'].includes(target.state))return;
   S.flag.state='sailing';S.flag.target=target;closeModal();SFX.horn();
-  toast(target.kind==='navy'?`The Black Ruin turns to engage ${target.name}!`:`The Black Ruin runs out its guns toward ${target.name}!`);
+  toast(target.kind==='merchant'?`The Black Ruin runs out its guns toward ${target.name}!`:`The Black Ruin turns to engage ${target.name}!`);
 }
+function flagDmg(e,mult){let d=flagAtk()*mult;if(e.kind==='ghost'){if(S.store.lantern>=1){S.store.lantern-=1;d*=1.5;}else d*=0.25;}return d;}
 function flagUpdate(dt){
   const f=S.flag; if(!f.built)return;
-  const sp=70*(boostOn('winds')?2:1)*(1+0.03*BON.light);
+  const sp=90*(boostOn('winds')?2:1)*(1+0.03*BON.light);
   if(f.state==='sailing'){
-    const t=f.target; if(!t||t.gone||t.state==='sinking'){f.state='returning';return;}
+    const t=f.target; if(!t||t.gone||['sinking','fade'].includes(t.state)){f.state='returning';return;}
     moveTo(f,t.x,t.y,sp,dt);
-    if(dist(f,t)<50){battle={enemy:t,t:0.5,tap:0};t.state='battle';f.state='battle';}
+    if(dist(f,t)<55){battle={enemy:t,t:0.5,tap:0};t.state='battle';f.state='battle';}
   } else if(f.state==='battle'&&battle){
     const e=battle.enemy; battle.t-=dt; battle.tap=Math.max(0,battle.tap-dt);
-    if(battle.t<=0){battle.t=1.3;fire(f,e,flagAtk()*rand(.8,1.2));if(e.hp>0)setTimeout(()=>{if(battle&&battle.enemy===e)fire(e,f,e.atk*rand(.8,1.2));},350);}
+    if(battle.t<=0){battle.t=1.3;fire(f,e,flagDmg(e,rand(.8,1.2)));if(e.hp>0)setTimeout(()=>{if(battle&&battle.enemy===e)fire(e,f,e.atk*rand(.8,1.2));},350);}
     if(e.hp<=0)sinkShip(e,'flag');
-    else if(f.hp<=0){f.hp=0;f.state='limping';e.state=e.kind==='navy'?'hunt':'leave';battle=null;toast(`The Black Ruin is holed and limping home. ${e.name} got away.`,true);SFX.lose();}
+    else if(f.hp<=0){f.hp=0;f.state='limping';e.state=e.kind==='merchant'?'leave':'hunt';battle=null;toast(`The Black Ruin is holed and limping home. ${e.name} got away.`,true);SFX.lose();}
   } else if(f.state==='returning'||f.state==='limping'){
-    if(moveTo(f,ANCHOR.x,ANCHOR.y,f.state==='limping'?24:sp,dt)){f.state='idle';f.a=Math.PI/2+0.2;}
+    if(moveTo(f,ANCHOR.x,ANCHOR.y,f.state==='limping'?30:sp,dt)){f.state='idle';f.a=Math.PI/2+0.2;}
   }
 }
 function fire(from,to,dmg){
-  to.hp-=dmg; puff(from.x,from.y,'smoke',3); puff(to.x+rand(-8,8),to.y+rand(-8,8),Math.random()<.5?'splash':'spark',4);SFX.cannon(nearView(from)?1:0.3);
+  to.hp-=dmg; puff(from.x,from.y,'smoke',3); puff(to.x+rand(-8,8),to.y+rand(-8,8),Math.random()<.5?'splash':'spark',4,to.kind==='ghost'?'#7affc0':undefined);SFX.cannon(nearView(from)?1:0.3);
   floatText(to.x,to.y-22,'-'+fmt(dmg),from===S.flag?'#ffd86a':'#ff8a78');
 }
-function tapVolley(){if(!battle||battle.tap>0)return;battle.tap=0.3;fire(S.flag,battle.enemy,flagAtk()*0.35);}
+function tapVolley(){if(!battle||battle.tap>0)return;battle.tap=0.3;fire(S.flag,battle.enemy,flagDmg(battle.enemy,0.35));}
 function sinkShip(e,by){
   if(e.state==='sinking')return; e.state='sinking'; e.sink=2.6; e.hp=0;
-  for(let k=0;k<8;k++)puff(e.x,e.y,k%2?'smoke':'splash',2);SFX.sink();
+  for(let k=0;k<8;k++)puff(e.x,e.y,k%2?'smoke':'splash',2,e.kind==='ghost'?'#7affc0':undefined);SFX.sink();
   if(battle&&battle.enemy===e){battle=null;S.flag.state='returning';}
+  const g=by==='fort'?e.gold*0.5:e.gold;
   if(e.kind==='merchant'){
     earn(e.gold); const got=addStore(e.lootGood,e.lootQty); const pr=Math.random()<.4?Math.ceil(rand(1,3)):0; S.pearls+=pr;
     S.heat=Math.min(100,S.heat+12); S.cnt.plunder++; S.life.plunder++;
     floatText(e.x,e.y-34,'+'+fmt(e.gold));SFX.chest();
     toast(`Plundered ${e.name}: ${fmt(e.gold)} gold${got>0?`, ${fmt(got)} ${GOOD[e.lootGood].name}`:''}${pr?`, ${pr} pearls`:''}. The navy has heard.`);
+  } else if(e.kind==='navy'){
+    earn(g); const pr=by==='fort'?1:Math.ceil(rand(2,4)); S.pearls+=pr; S.heat=Math.min(100,S.heat+4); S.cnt.navy++; S.life.navy++;
+    floatText(e.x,e.y-34,'+'+fmt(g));SFX.chest();toast(`${e.name} is going down! Bounty: ${fmt(g)} gold and ${pr} pearls.`);
+  } else if(e.kind==='rival'){
+    earn(g); const pr=5+2*e.lvl; S.pearls+=pr; S.rivals[e.rid]=(S.rivals[e.rid]||1)+1; S.cnt.rival++; S.life.rival++;
+    floatText(e.x,e.y-34,'+'+fmt(g));SFX.fanfare();const R=RIVALS.find(x=>x.id===e.rid);
+    toast(`You beat ${R.name}! ${fmt(g)} gold and ${pr} pearls. "I'll be back, and I'll be stronger!"`);
   } else {
-    const g=by==='fort'?e.gold*0.5:e.gold; earn(g); const pr=by==='fort'?1:Math.ceil(rand(2,4)); S.pearls+=pr;
-    S.heat=Math.min(100,S.heat+4); S.cnt.navy++; S.life.navy++;
-    floatText(e.x,e.y-34,'+'+fmt(g));SFX.chest();
-    toast(`${e.name} is going down! Bounty: ${fmt(g)} gold and ${pr} pearls.`);
+    earn(g); const pr=Math.ceil(rand(3,6)); S.pearls+=pr; const am=S.seen.amber?addStore('amber',Math.max(1,prod(ownedRes()[0])*0)+3):0; S.cnt.ghost++; S.life.ghost++;
+    floatText(e.x,e.y-34,'+'+fmt(g),'#7affc0');SFX.chest();toast(`${e.name} fades back into the deep. ${fmt(g)} gold, ${pr} pearls${am?`, ${am} Ghost Amber`:''}.`);
   }
 }
 
@@ -631,7 +721,7 @@ function collectFlotsam(f){
     const q=addStore(g,Math.max(5,prod(k)*25));floatText(f.x,f.y-12,q>0?`+${fmt(q)} ${GOOD[g].name}`:'Hold full',q>0?'#fff3da':'#ff8a78');SFX.pickup();}
   else if(f.kind==='barrel'){const g=Math.max(8,potential()*15*(evOn('rush')?2:1));earn(g);floatText(f.x,f.y-12,'+'+fmt(g)+' gold');SFX.coin();}
   else if(f.kind==='whale'){const pr=Math.ceil(rand(1,2.5));S.pearls+=pr;const g=Math.max(10,potential()*20);earn(g);floatText(f.x,f.y-14,`+${pr} pearls`,'#e8f4ff');SFX.whale();toast(`A friendly whale surfaced with a gift: ${fmt(g)} gold and ${pr} pearls.`);}
-  else {const own=ISL.filter(I=>I.type!=='port'&&I.type!=='navy'&&S.isl[I.k].owned),I=pick(own),a=Math.random()*Math.PI*2;
+  else {const own=ISL.filter(I=>(I.type==='res'||I.type==='biz')&&S.isl[I.k].owned),I=pick(own),a=Math.random()*Math.PI*2;
     S.mapX={k:I.k,x:I.x+Math.cos(a)*I.r*0.45,y:I.y+Math.sin(a)*I.r*0.45,taps:0};SFX.pickup();
     toast(`A map in a bottle! Treasure is buried on ${I.name}. Find the red X and tap it to dig.`);}
 }
@@ -642,18 +732,20 @@ function dig(){
 }
 
 /* =================== BOUNTIES =================== */
-const BOUNTY_ICON={haul:'boats',craft:'sawmill',sold:'coin',flotsam:'barrel',plunder:'skull',navy:'cannon'};
+const BOUNTY_ICON={haul:'boats',craft:'sawmill',sold:'coin',flotsam:'barrel',plunder:'skull',navy:'cannon',rival:'flagship',ghost:'ghost'};
 function cntGet(b){const c=S.cnt;return b.type==='haul'?(c.haul[b.key]||0):b.type==='craft'?(c.craft[b.key]||0):c[b.type]||0;}
 function roundNice(n){if(n<10)return Math.max(1,Math.ceil(n));const p=Math.pow(10,Math.floor(Math.log10(n))-1);return Math.ceil(n/p)*p;}
 function newBounty(){
   const opts=[],have=new Set(S.bounties.map(b=>b.type+b.key)),pot=potential(),byGood={};
   for(const k of ownedRes()){const g=ISL[k].good;byGood[g]=(byGood[g]||0)+flow(k);}
-  for(const g in byGood)opts.push({type:'haul',key:g,n:roundNice(byGood[g]*120),text:n=>`Bring ${fmt(n)} ${GOOD[g].name} into port`});
+  for(const g in byGood)opts.push({type:'haul',key:g,n:roundNice(byGood[g]*150),text:n=>`Bring ${fmt(n)} ${GOOD[g].name} into Port Ruin`});
   BUILDINGS.forEach(b=>{if(b.recipes&&S.port[b.id].built){const r=S.port[b.id].recipe||b.recipes[0];opts.push({type:'craft',key:r,n:roundNice(shopSpeed(b.id)/RECIPES[r].time*90),text:n=>`Make ${fmt(n)} ${GOOD[r].name}`});}});
   opts.push({type:'sold',key:'',n:roundNice(pot*150),text:n=>`Sell ${fmt(n)} gold worth of goods`});
   opts.push({type:'flotsam',key:'',n:4,text:n=>`Fish ${n} pieces of flotsam out of the sea`});
   if(S.flag.built)opts.push({type:'plunder',key:'',n:1,text:()=>`Plunder a merchant ship`,pearls:5});
   if(S.flag.built&&S.heat>=20)opts.push({type:'navy',key:'',n:1,text:()=>`Sink a navy frigate`,pearls:6});
+  if(S.flag.built&&ownedCount()>=6)opts.push({type:'rival',key:'',n:1,text:()=>`Beat a rival captain`,pearls:8});
+  if(S.flag.built&&ownedCount()>=10)opts.push({type:'ghost',key:'',n:1,text:()=>`Send a ghost ship back to the deep`,pearls:8});
   const pool=opts.filter(o=>!have.has(o.type+o.key)); if(!pool.length)return;
   const o=pick(pool);
   S.bounties.push({id:++S.bid,type:o.type,key:o.key,n:o.n,start:cntGet(o),text:o.text(o.n),gold:Math.max(40,pot*rand(70,140)),pearls:o.pearls||Math.ceil(rand(1,3))});
@@ -663,10 +755,11 @@ function goalTier(G){return S.goals[G.id]||0;}
 function goalReady(G){const t=goalTier(G);return t<G.tiers.length&&G.get()>=G.tiers[t];}
 
 /* =================== SAVE =================== */
+let migrated=null;
 function save(){S.lastSave=Date.now();S.cam={x:cam.x,y:cam.y,z:cam.z};try{localStorage.setItem(SAVE_KEY,JSON.stringify(S,(k,v)=>k==='target'?undefined:v));}catch(e){}}
 function merge(sv){
   const s=Object.assign(freshState(),sv);
-  s.isl=ISL.map(I=>Object.assign(freshState().isl[I.k],(sv.isl||[])[I.k]||{}));
+  s.isl=ISL.map(I=>{const f=freshState().isl[I.k],o=Object.assign(f,(sv.isl||[])[I.k]||{});if(I.type==='port'){o.hstock=o.hstock||{};o.convoys=o.convoys||[{t:0,dir:1,load:{},sunk:0}];}return o;});
   s.store=Object.assign(freshState().store,sv.store||{});
   s.port=Object.assign(freshState().port,sv.port||{});
   s.flag=Object.assign(freshState().flag,sv.flag||{}); if(s.flag.state!=='idle'){s.flag.state='idle';s.flag.x=ANCHOR.x;s.flag.y=ANCHOR.y;}
@@ -674,7 +767,16 @@ function merge(sv){
   s.cnt=Object.assign(freshState().cnt,sv.cnt||{}); s.boost=Object.assign(freshState().boost,sv.boost||{}); s.life=Object.assign(freshState().life,sv.life||{});
   return s;
 }
-function load(){try{const r=localStorage.getItem(SAVE_KEY);if(r)S=merge(JSON.parse(r));}catch(e){S=freshState();}}
+function load(){
+  try{const r=localStorage.getItem(SAVE_KEY);if(r){S=merge(JSON.parse(r));return;}
+    const o=localStorage.getItem(OLD_KEY);if(o){const old=JSON.parse(o),gain=infamyFor(old.runEarned||0);
+      // the old 42-island sea can't map onto the new one: carry the voyage over as a retirement
+      S=freshState({pearls:(old.pearls||0)+25,infamy:(old.infamy||0)+gain,retires:(old.retires||0)+1,totalEarned:old.totalEarned||0,layout:old.layout||'auto',life:old.life||{},goals:old.goals||{}});
+      if(S.goals.charter){S.goals.ally=Math.min(3,S.goals.charter);delete S.goals.charter;}
+      if(S.goals.isl>7)S.goals.isl=7;
+      migrated={infamy:S.infamy,gain,pearls:S.pearls};S.lastSave=Date.now();}
+  }catch(e){S=freshState();}
+}
 function catchUp(){
   const away=Math.min(28800,Math.max(0,(Date.now()-S.lastSave)/1000)); if(away<30)return;
   const g0=S.gold,p0=S.pearls,st={...S.store};
@@ -683,7 +785,6 @@ function catchUp(){
   const full=GOODS.filter(g=>S.seen[g.id]&&S.store[g.id]>=cap()).map(g=>g.name);
   openModal('away',{away,gold:S.gold-g0,pearls:S.pearls-p0,gained,full});
 }
-
 /* =================== ICONS (painted at load) =================== */
 const ICACHE={},OL='#2a180a';
 const IC=name=>ICACHE[name]||(ICACHE[name]=paintIcon(name));
@@ -901,6 +1002,11 @@ Object.assign(PAINT,{
       x.lineWidth=2.5;x.beginPath();x.moveTo(cx-w,cy-w*0.3);x.lineTo(cx+w,cy-w*0.3);x.moveTo(cx-w*0.3,cy-w*0.3);x.lineTo(cx,cy+w);x.lineTo(cx+w*0.3,cy-w*0.3);x.stroke();x.lineWidth=5;gloss(x,cx-w*0.3,cy-w*0.65,w*0.3,w*0.12,0);};
     gem(40,74,24,'#ff9a9a','#c0141e');gem(90,74,24,'#9affc8','#108a4a');gem(64,52,28,'#9ae8ff','#1468c0');},
 });
+Object.assign(PAINT,{
+  galleon:x=>{badge(x,'#d8b0ff','#4a2a8a');x.save();x.translate(64,64);x.scale(.84,.84);x.translate(-64,-60);sideShip(x,['#fff8e0','#e0c890'],['#6a4a9a','#2a1a4a'],'#ffcf4d',false);x.restore();x.fillStyle='#ffcf4d';x.fillRect(30,88,68,4);},
+  ghost:x=>{badge(x,'#6affc8','#0a3a3a');x.save();x.globalAlpha=0.85;x.translate(64,64);x.scale(.84,.84);x.translate(-64,-60);sideShip(x,['#e0fff0','#5ad0a0'],['#4a7a6a','#1a3a2a'],'#7affc0',true);x.restore();
+    x.fillStyle='rgba(160,255,210,.35)';for(const[a,b,r]of[[30,40,8],[98,34,6],[104,70,5]]){x.beginPath();x.arc(a,b,r,0,7);x.fill();}},
+});
 /* =================== AUDIO (all synthesised in the browser, original tunes) =================== */
 const AUD_KEY='rum-and-ruin-audio';
 let ACFG={master:0.8,music:0.5,sfx:0.8,amb:0.7,mute:false};
@@ -957,6 +1063,7 @@ const SFX={
   gull(){const n=2+Math.floor(Math.random()*3),b=2300+Math.random()*400;for(let i=0;i<n;i++)tone(b,0.17,'sine',0.03,i*0.19,b*0.6,A.amb,0.01);},
   hammer(){tone(2300,0.05,'triangle',0.035,0,null,A.amb);burst(0.04,'highpass',3000,0.04,1,0,null,A.amb);},
   saw(){tone(210,0.5,'sawtooth',0.01,0,320,A.amb,0.08);},
+  ghost(){tone(220,1.8,'sine',0.08,0,170,null,0.3);tone(330,1.8,'triangle',0.04,0.35,250,null,0.3);tone(147,2.2,'sine',0.07,0.7,110,null,0.4);burst(1.6,'bandpass',900,0.08,3,0.2,400);},
   cricket(){for(let i=0;i<3;i++)tone(4300,0.03,'sine',0.01,i*0.06,null,A.amb);},
 };
 function startAmbience(){const C=A.ctx;
@@ -1059,7 +1166,7 @@ addEventListener('resize',applyLayout);
     st=null;setSheet(best);};
   for(const el of [$('grab'),$('sheetHead')]){el.addEventListener('pointerdown',down);el.addEventListener('pointermove',move);el.addEventListener('pointerup',up);el.addEventListener('pointercancel',up);}
 })();
-function badges(){const affordClaim=ISL.some(I=>charted[I.k]&&!S.isl[I.k].owned&&I.type!=='navy'&&!(I.type==='port'&&S.isl[I.k].charter)&&S.gold>=I.cost);
+function badges(){const affordClaim=ISL.some(I=>claimable(I)&&S.gold>=I.cost);
   return{bounties:S.bounties.some(b=>cntGet(b)-b.start>=b.n)||GOALS.some(goalReady),market:merchants.some(m=>m.state==='docked'),islands:affordClaim};}
 let dockKey='';
 function renderDock(){const bd=badges(),k=S.tab+sheet.snap+JSON.stringify(bd);if(k===dockKey)return;dockKey=k;
@@ -1070,7 +1177,7 @@ function toast(msg,bad){const el=document.createElement('div');el.className='toa
 /* =================== UI: drawer views =================== */
 let builtKey='';
 function structKey(){
-  const k=[S.tab,S.mult,S.ifilter,S.isl.map(s=>(s.owned?1:0)+''+s.hull+(s.charter?1:0)).join(''),chartedCount(),BUILDINGS.map(b=>S.port[b.id].built?1:0).join(''),S.flag.built];
+  const k=[S.tab,S.mult,S.ifilter,S.isl.map(s=>(s.owned?1:0)+''+s.hull+(s.convoys?s.convoys.length:'')).join(''),chartedCount(),BUILDINGS.map(b=>S.port[b.id].built?1:0).join(''),S.flag.built];
   if(S.tab==='islands')k.push(S.isl.map(s=>s.hands>=40?4:s.hands>=25?3:s.hands>=12?2:s.hands>=5?1:0).join(''));
   if(S.tab==='market')k.push(merchants.map(m=>m.id+m.state).join(','),GOODS.filter(g=>S.seen[g.id]).length,S.port.counting.built,JSON.stringify(S.auto),JSON.stringify(S.keep));
   if(S.tab==='bounties')k.push(S.bounties.map(b=>b.id).join(','),JSON.stringify(S.goals));
@@ -1084,7 +1191,8 @@ function build(){
   renderDock();update();
 }
 const portraits={};
-function typeLabel(I){return I.type==='res'?GOOD[I.good].name+' island':I.type==='biz'?BIZ[I.biz].name:I.type==='port'?'Free port':'Navy fortress';}
+function typeLabel(I){return I.type==='res'?GOOD[I.good].name+' island':I.type==='biz'?BIZ[I.biz].name+' (minor port)':I.type==='port'?'Major port of '+REGIONS[I.reg].name:'Navy fortress';}
+const typeIcon=I=>I.type==='res'?I.good:I.type==='port'?'town':I.type==='navy'?'fort':BIZ[I.biz].icon;
 function upTiles(k){const s=S.isl[k];return `<div class="tiles">
   <button class="tile" data-act="open" data-arg="upg:hands:${k}" data-aff="up:hands:${k}"><span class="lv" data-k="lvl:hands:${k}"></span><img class="ic" src="${IC('crew')}" alt=""><span class="nm">Crew</span><span class="cs" data-k="cost:hands:${k}"></span></button>
   <button class="tile" data-act="open" data-arg="upg:hold:${k}" data-aff="up:hold:${k}"><span class="lv" data-k="lvl:hold:${k}"></span><img class="ic" src="${IC('hold')}" alt=""><span class="nm">Hold</span><span class="cs" data-k="cost:hold:${k}"></span></button>
@@ -1097,23 +1205,34 @@ function ownedCard(I){const k=I.k;
   return `<div class="card" id="isl-${k}"><div class="ihead"><button class="go" data-act="open" data-arg="isl:${k}" style="background:none;border:0;padding:0;cursor:pointer"><img class="ic port" src="${islandPortrait(k)}" alt="${I.name}"></button>
     <div class="meta"><h3>${I.name}</h3><span class="chip"><img class="ic" src="${IC(BIZ[I.biz].icon)}" alt="">${BIZ[I.biz].name} · Level <b data-k="blvl:${k}"></b></span><span class="note" data-k="beff:${k}"></span></div></div>
     <button class="b3d wide" data-act="bizup" data-arg="${k}" data-dis="biz:${k}"><span data-k="bcost:${k}"></span></button></div>`;}
+function hubCard(H){const s=S.isl[H.k],R=REGIONS[H.reg];
+  if(!s.owned)return `<div class="card" data-glow="${H.k}"><div class="ihead"><button class="go" data-act="open" data-arg="isl:${H.k}" style="background:none;border:0;padding:0;cursor:pointer"><img class="ic port" src="${islandPortrait(H.k)}" alt="${H.name}"></button>
+    <div class="meta"><h3>${H.name}</h3><span class="chip"><img class="ic" src="${IC('town')}" alt="">Major port of ${R.name}</span><span class="note">Ally with it to open ${R.name}: ${ISL.filter(I=>I.reg===H.reg&&I.type!=='port').length} islands and minor ports.</span><span class="note" data-k="eta:${H.k}"></span></div></div>
+    <div class="actions"><button class="b3d blue sm" data-act="open" data-arg="isl:${H.k}">Details</button><button class="b3d gold sm" data-act="ally" data-arg="${H.k}" data-dis="claim:${H.k}"><img class="ic" src="${IC('coin')}" alt="">Ally ${fmt(H.cost)}</button></div></div>`;
+  return `<div class="card" id="isl-${H.k}"><div class="ihead"><button class="go" data-act="open" data-arg="isl:${H.k}" style="background:none;border:0;padding:0;cursor:pointer"><img class="ic port" src="${islandPortrait(H.k)}" alt="${H.name}"></button>
+    <div class="meta"><h3>${H.name}</h3><span class="chip"><img class="ic" src="${IC('town')}" alt="">Your major port · ${R.name}</span>
+    <div class="stat3"><span>Islands send <b data-k="rflow:${H.k}"></b></span><span>Convoys carry <b data-k="chaul:${H.k}"></b></span><span>Waiting <b data-k="hstock:${H.k}"></b></span></div></div></div>
+    <div class="tiles t3"><button class="tile" data-act="open" data-arg="hub:ships:${H.k}" data-aff="convoy:${H.k}"><span class="lv" data-k="cships:${H.k}"></span><img class="ic" src="${IC('galleon')}" alt=""><span class="nm">Convoys</span><span class="cs" data-k="ccost:${H.k}"></span></button>
+    <button class="tile" data-act="open" data-arg="hub:hold:${H.k}" data-aff="chold:${H.k}"><span class="lv" data-k="cholv:${H.k}"></span><img class="ic" src="${IC('hold')}" alt=""><span class="nm">Convoy holds</span><span class="cs" data-k="chcost:${H.k}"></span></button>
+    <button class="tile" data-act="fly" data-arg="${H.k}"><img class="ic" src="${IC('compass')}" alt=""><span class="nm">Show on map</span><span class="cs">&nbsp;</span></button></div></div>`;}
 function vIslands(){
-  const mine=ISL.filter(I=>S.isl[I.k].owned),todo=ISL.filter(I=>charted[I.k]&&I.type!=='navy'&&!S.isl[I.k].owned&&!(I.type==='port'&&S.isl[I.k].charter)).sort((a,b)=>a.cost-b.cost);
-  let h=`<div class="seg" role="group" aria-label="Which islands"><button data-act="ifilter" data-arg="mine" aria-pressed="${S.ifilter==='mine'}">Mine (${mine.length})</button><button data-act="ifilter" data-arg="todo" aria-pressed="${S.ifilter==='todo'}">To claim (${todo.length})</button></div>`;
-  if(S.ifilter==='mine'){for(const I of mine)h+=ownedCard(I);
-    const ch=ISL.filter(I=>I.type==='port'&&S.isl[I.k].charter);if(ch.length)h+=`<span class="label">Chartered ports</span>`+ch.map(I=>`<div class="card"><div class="ihead"><img class="ic port" src="${islandPortrait(I.k)}" alt=""><div class="meta"><h3>${I.name}</h3><span class="chip">Pays 30% more for ${I.fav.map(g=>`<img class="ic" src="${IC(g)}" alt="">${GOOD[g].name}`).join(' and ')}</span></div></div></div>`).join('');}
+  const mine=ISL.filter(I=>S.isl[I.k].owned&&I.type!=='port'),todo=ISL.filter(I=>claimable(I)&&I.type!=='port').sort((a,b)=>a.cost-b.cost);
+  let h=`<div class="seg" role="group" aria-label="Which islands"><button data-act="ifilter" data-arg="mine" aria-pressed="${S.ifilter==='mine'}">Mine (${mine.length})</button><button data-act="ifilter" data-arg="todo" aria-pressed="${S.ifilter==='todo'}">To claim (${todo.length})</button><button data-act="ifilter" data-arg="ports" aria-pressed="${S.ifilter==='ports'}">Major ports (${allyCount()}/5)</button></div>`;
+  if(S.ifilter==='mine'){REGIONS.forEach((R,ri)=>{const list=mine.filter(I=>I.reg===ri);if(!list.length)return;h+=`<span class="label">${R.name}</span>`+list.map(ownedCard).join('');});}
+  else if(S.ifilter==='ports'){h+=`<p class="note">Each far region has one major port. Ally with it to claim that region's islands. Their boats deliver to the major port, and its galleon convoys carry everything home to Port Ruin.</p>`+HUBS.map(hubCard).join('');}
   else{
-    if(!todo.length)h+=`<div class="card fog"><h3>Nothing charted to claim</h3><p class="note">Claim islands at the edge of the fog to see farther, or build a Lookout Tower.</p></div>`;
-    for(const I of todo){const port=I.type==='port';
+    if(!todo.length)h+=`<div class="card fog"><h3>Nothing to claim right now</h3><p class="note">Claim islands at the edge of the fog to see farther, or ally with a major port to open a new region.</p></div>`;
+    for(const I of todo){
       h+=`<div class="card" data-glow="${I.k}"><div class="ihead"><button class="go" data-act="open" data-arg="isl:${I.k}" style="background:none;border:0;padding:0;cursor:pointer"><img class="ic port" src="${islandPortrait(I.k)}" alt="${I.name}"></button>
-      <div class="meta"><h3>${I.name}</h3><span class="chip"><img class="ic" src="${IC(I.type==='res'?I.good:port?'town':BIZ[I.biz].icon)}" alt="">${typeLabel(I)}</span><span class="note" data-k="eta:${I.k}"></span></div></div>
-      <div class="actions"><button class="b3d blue sm" data-act="open" data-arg="isl:${I.k}">Details</button><button class="b3d gold sm" data-act="${port?'charter':'claim'}" data-arg="${I.k}" data-dis="claim:${I.k}"><img class="ic" src="${IC('coin')}" alt="">${port?'Charter':'Claim'} ${fmt(I.cost)}</button></div></div>`;}
-    h+=`<p class="note">${49-chartedCount()} islands are still hidden in the fog. Every island you own lets your lookouts see farther.</p>`;
+      <div class="meta"><h3>${I.name}</h3><span class="chip"><img class="ic" src="${IC(typeIcon(I))}" alt="">${typeLabel(I)}</span><span class="chip">${REGIONS[I.reg].name}</span><span class="note" data-k="eta:${I.k}"></span></div></div>
+      <div class="actions"><button class="b3d blue sm" data-act="open" data-arg="isl:${I.k}">Details</button><button class="b3d gold sm" data-act="claim" data-arg="${I.k}" data-dis="claim:${I.k}"><img class="ic" src="${IC('coin')}" alt="">Claim ${fmt(I.cost)}</button></div></div>`;}
+    const locked=HUBS.filter(H=>!S.isl[H.k].owned);
+    if(locked.length)h+=`<p class="note">${locked.length} region${locked.length>1?'s are':' is'} still closed. Ally with ${locked.map(H=>H.name).join(', ')} (Major ports) to open them.</p>`;
   }
   return h;
 }
 function vPort(){
-  let h=`<div class="tiles t3"><button class="tile" data-act="open" data-arg="bld:warehouse" data-aff="ware"><span class="lv" data-k="wlvl"></span><img class="ic" src="${IC('warehouse')}" alt=""><span class="nm">Warehouse</span><span class="cs" data-k="cap2"></span></button>`;
+  let h=`<div class="card"><div class="bounty"><img class="ic" src="${IC('anchor')}" alt=""><div class="meta"><h3>Port Ruin</h3><span class="chip"><b data-k="ptier"></b>&nbsp;· the richest port in the Fifty Isles</span><span class="note">Port Ruin grows as you add buildings and ally with major ports: ${PORT_TIERS.join(' → ')}.</span></div></div></div>`+`<div class="tiles t3"><button class="tile" data-act="open" data-arg="bld:warehouse" data-aff="ware"><span class="lv" data-k="wlvl"></span><img class="ic" src="${IC('warehouse')}" alt=""><span class="nm">Warehouse</span><span class="cs" data-k="cap2"></span></button>`;
   for(const b of BUILDINGS){const P=S.port[b.id];
     h+=`<button class="tile ${P.built?'':'off'}" data-act="open" data-arg="bld:${b.id}" data-aff="${P.built?(b.recipes?'shop:':'none:')+b.id:'build:'+b.id}">${P.built?`<span class="lv">L${P.lvl}</span>`:''}<img class="ic" src="${IC(b.id)}" alt=""><span class="nm">${b.name}</span>
     ${P.built?(b.recipes?`<span class="mini"><i data-k="sbar:${b.id}"></i></span><span class="cs" data-k="sshort:${b.id}"></span>`:'<span class="cs ok">Built</span>'):`<span class="cs">${fmt(b.cost.gold)}</span>`}</button>`;}
@@ -1171,11 +1290,12 @@ const HANDBOOK=[
   ['Your goal','Build the richest pirate empire on the Fifty Isles. Claim islands, haul their goods to Port Ruin, sell them, and grow until your name becomes a legend.'],
   ['Moving the map','Drag to move around. Pinch or use the mouse wheel to zoom. The + and − buttons zoom too, and the house button flies you home. Tap the compass to open the Sea Chart.'],
   ['Islands','Resource islands make goods. Upgrade Crew so they make more, Hold so each boat carries more, and Boats so more trips happen. If goods pile up on the beach (red Beach number), your boats can\'t keep up, so buy boats or bigger holds. Refit at the Shipyard for faster sloops and brigantines.'],
-  ['Business islands','Some islands have no goods but you can run a business there. Trading Posts pay gold every second. Lighthouses, Market Towns, Shipwright\'s Coves, Pearl Lagoons and Lookout Towers give bonuses to your whole empire.'],
-  ['Free ports','Big ports already have towns of their own. Sign a charter and they pay 30% more for their two favourite goods, send more merchant ships, and help you chart nearby waters.'],
-  ['Exploring','The fog hides islands you haven\'t charted yet. Every island you own and every port you charter lets you see farther. Lookout Towers push the fog back even more.'],
+  ['Minor ports','Some islands have no goods but you can run a minor port there. Trading Posts pay gold every second. Lighthouses, Market Towns, Shipwright\'s Coves, Pearl Lagoons and Lookout Towers boost your whole empire.'],
+  ['Regions and major ports','Beyond Home Waters lie five regions, each with its own kind of island: the desert Sunscorch Sands, the icy Frostfang Isles, the volcanic Ember Ring, the jungle Jade Reaches and spooky Mistveil. Each has a major port. Ally with it to open the region. Its islands send their goods to that port, and big galleon convoys carry everything home to Port Ruin. Add convoys or bigger holds if goods pile up at the docks.'],
+  ['Exploring','The fog hides places you haven\'t charted yet. Every island you own, and every major port you ally with, lets you see farther. Lookout Towers push the fog back even more.'],
   ['Port Ruin','Your home port. The Warehouse decides how much of each good you can hold. Workshops turn raw goods into planks, rum, rope and cannonballs that sell for more and build bigger things.'],
   ['Selling','Tap Hold under your gold to see everything you own. Tap any good to sell some or all. Merchant ships pay two or three times the price for the one good they want, but only while docked. With a Counting House you can auto-sell: docked merchants who want a good get it first at their higher price, the rest goes to the fence, and Keep in stock leaves some behind so your workshops never run dry.'],
+  ['Rival captains and ghost ships','Rival pirate captains raid your boats and convoys. Beat them for big bounties, though they always come back stronger. At night, ghost ships rise from Mistveil. Normal shots barely hurt them, so make Spirit Lanterns at the Lanternworks: the Black Ruin burns one per shot to hit ghosts 6 times harder. A Harbor Fort shoots at anything hostile near Port Ruin.'],
   ['Raiding and the navy','Build the Black Ruin at the Shipyard. Tap a merchant ship and choose Raid. During a fight, tap the enemy to fire extra shots. Raids raise your Wanted level (the skulls). At 2 skulls the navy sends frigates from Fort Vigil to sink your boats. Fight them, build a Harbor Fort, or lie low until the skulls fade.'],
   ['Pearls','Pearls are rare treasure. Find them in chests, whales, bounties, goals, raids and Pearl Lagoons. Spend them on Tavern boosts. You never need real money.'],
   ['Things to tap','Crates, barrels and bottles float by. Tap them for goods and gold. Bottles hold treasure maps: find the red X and tap it six times. Whales give pearls.'],
@@ -1186,18 +1306,25 @@ function renderModal(){
   const M=modalState;if(!M){$('modal').innerHTML='';return;}let h='';
   const raw=M.kind==='open'?M.arg:M.kind+':'+(typeof M.arg==='string'?M.arg:''),[k,a,b]=raw.split(':');
   if(k==='isl'){const I=ISL[+a],s=S.isl[+a],kk=+a,por=islandPortrait(kk);
-    if(I.type==='res'&&s.owned)h=mhead('',I.name,typeLabel(I),por)+`<p class="desc">Your crew works the ${GOOD[I.good].name.toLowerCase()} here, and boats row it ${fmt(ROUTES[kk].len/10)} leagues to Port Ruin.</p>
+    if(I.type==='res'&&s.owned)h=mhead('',I.name,typeLabel(I),por)+`<p class="desc">Your crew works the ${GOOD[I.good].name.toLowerCase()} here, and boats row it ${fmt(ROUTES[kk].len/10)} leagues to ${hubOf(I).name}${I.reg>0?', where convoys carry it home to Port Ruin':''}.</p>
       <div class="facts"><span>Crew makes</span><b data-k="prod:${kk}"></b><span>Boats haul</span><b data-k="haul:${kk}"></b><span>On the beach</span><b data-k="stock:${kk}"></b><span>Worth</span><b data-k="worth:${kk}"></b></div>${segMult()}${upTiles(kk)}
       <button class="b3d blue wide" data-act="fly" data-arg="${kk}">Show on map</button>`;
     else if(I.type==='biz'&&s.owned)h=mhead('',I.name,BIZ[I.biz].name+' · Level '+s.lvl,por)+`<p class="desc">${BIZ[I.biz].desc}</p>
       <div class="facts"><span>Now</span><b data-k="beff:${kk}"></b><span>Next level</span><b data-k="bnext:${kk}"></b></div>
       <button class="b3d wide" data-act="bizup" data-arg="${kk}" data-dis="biz:${kk}"><span data-k="bcost:${kk}"></span></button><button class="b3d blue wide" data-act="fly" data-arg="${kk}">Show on map</button>`;
-    else if(I.type==='port')h=mhead('',I.name,'Free port',por)+`<p class="desc">A big, busy port with a town of its own. You can't own it, but you can sign a trade charter.</p>
+    else if(I.type==='port'){const R=REGIONS[I.reg],n=ISL.filter(J=>J.reg===I.reg&&J.type!=='port').length;
+      h=mhead('',I.name,'Major port of '+R.name,por)+(s.owned?`<p class="desc">Your flag flies over ${I.name}. Every island in ${R.name} sends its goods here, and your galleon convoys carry them home to Port Ruin.</p>
+      <div class="facts"><span>Islands owned here</span><b>${ISL.filter(J=>J.reg===I.reg&&J.type!=='port'&&S.isl[J.k].owned).length} of ${n}</b><span>Islands send</span><b data-k="rflow:${kk}"></b><span>Convoys carry</span><b data-k="chaul:${kk}"></b><span>Waiting at the docks</span><b data-k="hstock:${kk}"></b><span>Favourite goods</span><b>sell for +30%</b></div>
+      <div class="tiles t3"><button class="tile" data-act="open" data-arg="hub:ships:${kk}" data-aff="convoy:${kk}"><span class="lv" data-k="cships:${kk}"></span><img class="ic" src="${IC('galleon')}" alt=""><span class="nm">Convoys</span><span class="cs" data-k="ccost:${kk}"></span></button>
+      <button class="tile" data-act="open" data-arg="hub:hold:${kk}" data-aff="chold:${kk}"><span class="lv" data-k="cholv:${kk}"></span><img class="ic" src="${IC('hold')}" alt=""><span class="nm">Convoy holds</span><span class="cs" data-k="chcost:${kk}"></span></button>
+      <button class="tile" data-act="fly" data-arg="${kk}"><img class="ic" src="${IC('compass')}" alt=""><span class="nm">Show on map</span><span class="cs">&nbsp;</span></button></div>`
+      :`<p class="desc">The great port of ${R.name}. Form an alliance and it becomes yours: you can claim the ${n} islands and minor ports around it, their boats deliver here, and galleon convoys carry everything home to Port Ruin.</p>
       <div class="recipe">${I.fav.map(g=>`<div class="it"><img class="ic" src="${IC(g)}" alt="">${GOOD[g].name}</div>`).join('')}</div>
-      <div class="facts"><span>Favourite goods</span><b>sell for +30%</b><span>Merchant ships</span><b>come 15% more often</b><span>Lookouts</span><b>chart the waters nearby</b></div>
-      ${s.charter?'<p class="desc ok">Chartered. Their merchants know your flag.</p>':`<button class="b3d gold wide" data-act="charter" data-arg="${kk}" data-dis="claim:${kk}"><img class="ic" src="${IC('coin')}" alt="">Sign charter · ${fmt(I.cost)}</button><p class="note" data-k="eta:${kk}"></p>`}`;
-    else if(I.type==='navy')h=mhead('fort',I.name,'Navy fortress')+`<p class="desc">The navy's island fortress. When your Wanted level climbs, frigates sail from here to hunt your boats. You can't take it, but you can sink every ship it sends.</p>`;
-    else h=mhead('',I.name,typeLabel(I),por)+`<p class="desc">${I.type==='res'?`Uncharted until now. Claim it and a rowboat starts hauling ${GOOD[I.good].name.toLowerCase()} to Port Ruin.`:BIZ[I.biz].desc}</p>
+      <div class="facts"><span>Favourite goods</span><b>sell for +30%</b><span>Merchant ships</span><b>come 15% more often</b><span>Price</span><b>${fmt(I.cost)} gold</b><span>At your income</span><b data-k="eta:${kk}"></b></div>
+      <button class="b3d gold wide" data-act="ally" data-arg="${kk}" data-dis="claim:${kk}"><img class="ic" src="${IC('coin')}" alt="">Form an alliance · ${fmt(I.cost)}</button>`);}
+    else if(I.type==='navy')h=mhead('fort',I.name,'Navy fortress')+`<p class="desc">The navy's island fortress. When your Wanted level climbs, frigates sail from here to hunt your boats. You can't take it, but you can sink every ship it sends.</p><button class="b3d blue wide" data-act="fly" data-arg="${kk}">Show on map</button>`;
+    else if(!regionOpen(I.reg)){const H=hubOf(I);h=mhead('',I.name,typeLabel(I)+' · '+REGIONS[I.reg].name,por)+`<p class="desc">This island belongs to ${REGIONS[I.reg].name}. Ally with ${H.name}, the region's major port, before you can claim it.</p><button class="b3d blue wide" data-act="open" data-arg="isl:${H.k}">See ${H.name}</button>`;}
+    else h=mhead('',I.name,typeLabel(I)+' · '+REGIONS[I.reg].name,por)+`<p class="desc">${I.type==='res'?`Claim it and a rowboat starts hauling ${GOOD[I.good].name.toLowerCase()} to ${hubOf(I).name}.`:BIZ[I.biz].desc}</p>
       <div class="facts">${I.type==='res'?`<span>Produces</span><b>${GOOD[I.good].name}</b><span>Starting output</span><b>${fmt(I.rate*price(I.good))} gold/s</b>`:`<span>At level 1</span><b>${bizEffect(kk,1)}</b>`}<span>Distance</span><b>${fmt(ROUTES[kk].len/10)} leagues</b><span>Price</span><b>${fmt(I.cost)} gold</b><span>At your income</span><b data-k="eta:${kk}"></b></div>
       <button class="b3d gold wide" data-act="claim" data-arg="${kk}" data-dis="claim:${kk}"><img class="ic" src="${IC('coin')}" alt="">Claim for ${fmt(I.cost)}</button>`;
   }
@@ -1214,6 +1341,14 @@ function renderModal(){
     else{const hc=hullCost(kk);h=mhead('refit','Refit',I.name)+(hc?`<p class="desc">Swap every ${HULLS[s.hull].name.toLowerCase()} on this route for a ${HULLS[s.hull+1].name.toLowerCase()}. Faster, and carries far more.</p>
       <div class="facts"><span>Speed</span><b>${HULLS[s.hull].speed} → ${HULLS[s.hull+1].speed}</b><span>Cargo</span><b>×${HULLS[s.hull].cargo} → ×${HULLS[s.hull+1].cargo}</b></div>
       <button class="b3d wide" data-act="hull" data-arg="${kk}" data-dis="hull:${kk}">${S.port.shipyard.built?'Refit · '+costHTML(hc):'Needs a Shipyard at the port'}</button>`:`<p class="desc">This route already sails brigantines, the finest boats the shipyard builds.</p>`);}
+  }
+  else if(k==='hub'){const kk=+b,I=ISL[kk];
+    if(a==='ships')h=mhead('galleon','Convoys',I.name)+`<p class="desc">Big galleons that carry everything waiting at ${I.name} across the open sea to Port Ruin. More convoys mean more trips. If goods pile up at the docks, add a convoy. Rivals and ghosts love to hunt them, so keep the Black Ruin ready.</p>
+      <div class="facts"><span>Convoys</span><b data-k="cships:${kk}"></b><span>Convoys carry</span><b data-k="chaul:${kk}"></b><span>Islands send</span><b data-k="rflow:${kk}"></b><span>Waiting at the docks</span><b data-k="hstock:${kk}"></b></div>
+      <button class="b3d wide" data-act="convoy" data-arg="${kk}" data-dis="convoy:${kk}"><img class="ic" src="${IC('coin')}" alt=""><span data-k="ccost:${kk}"></span></button>`;
+    else h=mhead('hold','Convoy holds',I.name)+`<p class="desc">Bigger holds let every galleon from ${I.name} carry more on each trip home.</p>
+      <div class="facts"><span>Level</span><b data-k="cholv:${kk}"></b><span>Each convoy carries</span><b data-k="ccap:${kk}"></b><span>Convoys carry</span><b data-k="chaul:${kk}"></b></div>
+      <button class="b3d wide" data-act="chold" data-arg="${kk}" data-dis="chold:${kk}"><img class="ic" src="${IC('coin')}" alt=""><span data-k="chcost:${kk}"></span></button>`;
   }
   else if(k==='bld'){
     if(a==='warehouse')h=mhead('warehouse','Warehouse','Level '+S.port.warehouse.lvl)+`<p class="desc">Holds goods at Port Ruin and on every beach. When it's full, boats wait to unload and islands stop piling up.</p>
@@ -1237,8 +1372,14 @@ function renderModal(){
     <div class="row spread"><span class="label">Keep in stock</span><div class="seg" role="group" aria-label="How much to keep when auto-selling">${[[0,'None'],[0.1,'10%'],[0.25,'25%'],[0.5,'50%'],[0.75,'75%']].map(([v,l])=>`<button data-act="keep" data-arg="${a}:${v}" aria-pressed="${(S.keep[a]||0)===v}">${l}</button>`).join('')}</div></div>
     <p class="note" data-k="keepnote:${a}"></p>`:'<p class="note">Build a Counting House to sell this automatically as it lands.</p>'}`;
   }
-  else if(k==='ship'){const m=[...merchants,...navy].find(x=>x.id==a);if(!m){closeModal();return;}
-    if(m.kind==='navy')h=mhead('navy',m.name,'Navy frigate')+`<p class="desc">Hunting your boats. It sinks them and takes their cargo. Sink it for the bounty on its captain.</p>
+  else if(k==='ship'){const m=[...merchants,...foes].find(x=>x.id==a);if(!m){closeModal();return;}
+    if(m.kind==='rival'){const R=RIVALS.find(x=>x.id===m.rid);h=mhead('flagship',m.name,'Rival pirate captain')+`<p class="desc">"${R.taunts[0]}" A rival pirate raiding your convoys and boats. Beat them for a big bounty. They'll come back stronger, and richer.</p>
+      <div class="facts"><span>Hull</span><b data-k="ehp:${m.id}"></b><span>Hits for</span><b>${fmt(m.atk)}</b><span>Times beaten</span><b>${(S.rivals[m.rid]||1)-1}</b><span>Bounty</span><b>${fmt(m.gold)} gold, ${5+2*m.lvl} pearls</b></div>
+      <button class="b3d red wide" data-act="raid" data-arg="${m.id}" data-dis="raid:${m.id}">Engage</button><p class="note" data-k="why"></p>`;}
+    else if(m.kind==='ghost')h=mhead('ghost',m.name,'Ghost ship')+`<p class="desc">A ghost ship risen from Mistveil. It drags boats and convoys under, and sinks back into the deep at dawn. Normal cannonballs barely scratch it: carry Spirit Lanterns and every shot hits 6 times harder.</p>
+      <div class="facts"><span>Hull</span><b data-k="ehp:${m.id}"></b><span>Hits for</span><b>${fmt(m.atk)}</b><span>Spirit Lanterns</span><b data-k="held:lantern"></b><span>Reward</span><b>${fmt(m.gold)} gold and pearls</b></div>
+      <button class="b3d red wide" data-act="raid" data-arg="${m.id}" data-dis="raid:${m.id}">Engage</button><p class="note" data-k="why"></p>`;
+    else if(m.kind==='navy')h=mhead('navy',m.name,'Navy frigate')+`<p class="desc">Hunting your boats. It sinks them and takes their cargo. Sink it for the bounty on its captain.</p>
       <div class="facts"><span>Hull</span><b data-k="ehp:${m.id}"></b><span>Hits for</span><b>${fmt(m.atk)}</b><span>Bounty</span><b>${fmt(m.gold)} gold</b></div>
       <button class="b3d red wide" data-act="raid" data-arg="${m.id}" data-dis="raid:${m.id}">Engage</button><p class="note" data-k="why"></p>`;
     else h=mhead('merchant',m.name,'Merchant from '+m.from)+`<p class="desc">Wants <b>${GOOD[m.want].name}</b> at ×${m.mult} the fence price while it's docked. Or take everything it carries, if you dare.</p>
@@ -1263,10 +1404,14 @@ function renderModal(){
     <button class="b3d gold wide" data-act="open" data-arg="handbook"><img class="ic" src="${IC('book')}" alt="">Captain's Handbook</button>
     <button class="b3d red wide" data-act="wipe"><span data-k="wipeTxt"></span></button>`;}
   else if(k==='handbook'){h=mhead('book',"Captain's Handbook",'How to play')+`<div class="hb">${HANDBOOK.map(([t,p])=>`<h4>${t}</h4><p>${p}</p>`).join('')}</div>`;}
-  else if(k==='chart'){const list=[{k:'home',n:HOME.name,t:'Your home port',ic:IC('anchor')},...ISL.filter(I=>S.isl[I.k].owned).map(I=>({k:I.k,n:I.name,t:typeLabel(I),ic:islandPortrait(I.k)})),...ISL.filter(I=>charted[I.k]&&!S.isl[I.k].owned).map(I=>({k:I.k,n:I.name,t:(I.type==='port'&&S.isl[I.k].charter?'Chartered port':typeLabel(I)+(I.type==='navy'?'':' · '+fmt(I.cost))),ic:islandPortrait(I.k)}))];
-    h=mhead('compass','Sea Chart','Wind, weather and every island you know')+`<div class="facts"><span>Wind blows toward the</span><b data-k="wind"></b><span>Wind strength</span><b data-k="windS"></b><span>Weather</span><b data-k="weather"></b><span>Islands charted</span><b>${chartedCount()} of 49</b></div>
+  else if(k==='chart'){const row=(kk,n,t,ic)=>`<div class="lrow"><img class="ic" src="${ic}" alt=""><div class="meta"><b>${n}</b><small>${t}</small></div><button class="b3d blue sm" data-act="fly" data-arg="${kk}">Show</button></div>`;
+    let list=row('home',HOME.name,PORT_TIERS[portTier()]+' · your home port',IC('anchor'));
+    REGIONS.forEach((R,ri)=>{const items=ISL.filter(I=>I.reg===ri&&charted[I.k]).sort((a,b)=>(a.type==='port'?-1:0)-(b.type==='port'?-1:0)||a.k-b.k);if(!items.length)return;
+      list+=`<span class="label">${R.name}</span>`+items.map(I=>row(I.k,I.name,(S.isl[I.k].owned?(I.type==='port'?'Your major port':'Yours · '):'')+(S.isl[I.k].owned&&I.type==='port'?'':typeLabel(I))+(!S.isl[I.k].owned?' · '+fmt(I.cost):''),islandPortrait(I.k))).join('');});
+    list+=`<span class="label">Open water</span>`+row(NAVYBASE.k,NAVYBASE.name,'Navy fortress',islandPortrait(NAVYBASE.k));
+    h=mhead('compass','Sea Chart','Wind, weather and every place you know')+`<div class="facts"><span>Wind blows toward the</span><b data-k="wind"></b><span>Wind strength</span><b data-k="windS"></b><span>Weather</span><b data-k="weather"></b><span>Places charted</span><b>${chartedCount()+1} of 50</b></div>
     <p class="note">Boats sailing with the wind go up to 25% faster; sailing into it slows them down. Storms halve the speed of anything caught inside.</p>
-    <span class="label">Jump to</span><div class="list">${list.map(x=>`<div class="lrow"><img class="ic" src="${x.ic}" alt=""><div class="meta"><b>${x.n}</b><small>${x.t}</small></div><button class="b3d blue sm" data-act="fly" data-arg="${x.k}">Show</button></div>`).join('')}</div>`;}
+    <span class="label">Jump to</span><div class="list">${list}</div>`;}
   else if(k==='info'){
     if(a==='gold')h=mhead('coin','Gold','Your treasure')+`<p class="desc">Gold buys everything: new islands, upgrades, buildings and ships. You earn it by selling goods, trading with merchants, running Trading Posts, plundering, bounties and treasure.</p>
       <div class="facts"><span>Your islands can earn</span><b data-k="pot"></b><span>Earned in the last minute</span><b data-k="recent"></b><span>Earned this life</span><b data-k="run"></b><span>Earned all time</span><b data-k="total"></b></div><p class="note">Goods only become gold when you sell them. Tap Hold to see what's waiting in your warehouse.</p>`;
@@ -1277,6 +1422,13 @@ function renderModal(){
     else if(a==='infamy')h=mhead('crown','Infamy','Your legend')+`<p class="desc">Each point of Infamy makes every crew and every sale 10% better. You earn it by retiring a Legend.</p><div class="facts"><span>Infamy</span><b>${S.infamy}</b><span>Bonus</span><b>+${S.infamy*10}%</b></div>`;
     else if(a==='event'){const E=event&&EVENTS.find(x=>x.id===event.id);h=E?mhead(E.icon,E.name,'Sea event')+`<p class="desc">${E.desc}</p><div class="facts"><span>Time left</span><b data-k="evt"></b></div>`:mhead('scroll','Calm seas','')+'<p class="desc">No event right now. Another will come soon.</p>';}
   }
+  else if(k==='welcome'&&migrated){h=mhead('crown','The Sea Grows!','A new age of Rum & Ruin')+`<p class="desc">The map has burst open. Beyond Home Waters lie five new regions: the desert <b>Sunscorch Sands</b>, the icy <b>Frostfang Isles</b>, the volcanic <b>Ember Ring</b>, the jungle <b>Jade Reaches</b> and spooky <b>Mistveil</b>.</p>
+    <p class="desc">Your old voyage passes into legend. You set sail again with <b>${migrated.infamy} Infamy</b> (+${migrated.infamy*10}% to everything), <b>${fmt(migrated.pearls)} pearls</b> and every goal star you earned.</p>
+    <div class="list"><div class="lrow"><img class="ic" src="${IC('town')}" alt=""><div class="meta"><b>Ally with major ports</b><small>Each one opens its region. Find them under Islands → Major ports.</small></div></div>
+    <div class="lrow"><img class="ic" src="${IC('galleon')}" alt=""><div class="meta"><b>Galleon convoys</b><small>Carry each region's goods across the open sea to Port Ruin.</small></div></div>
+    <div class="lrow"><img class="ic" src="${IC('flagship')}" alt=""><div class="meta"><b>Rival captains</b><small>Named pirates who raid your convoys and come back stronger.</small></div></div>
+    <div class="lrow"><img class="ic" src="${IC('ghost')}" alt=""><div class="meta"><b>Ghost ships</b><small>Rise at night. Spirit Lanterns make your shots count.</small></div></div></div>
+    <div class="actions"><button class="b3d blue" data-act="open" data-arg="handbook">Read the Handbook</button><button class="b3d" data-act="close">Set sail!</button></div>`;}
   else if(k==='welcome'){h=mhead('flagship','Ahoy, Captain!','Welcome to the Fifty Isles')+`<p class="desc">You've got one little island, one rowboat and a ramshackle harbor called Port Ruin. Fifty islands lie hidden in the fog.</p>
     <div class="list"><div class="lrow"><img class="ic" src="${IC('crew')}" alt=""><div class="meta"><b>Upgrade your island</b><small>Tap Driftwood Key or open Islands at the bottom.</small></div></div>
     <div class="lrow"><img class="ic" src="${IC('pouch')}" alt=""><div class="meta"><b>Sell what your boats bring home</b><small>Tap Hold under your gold, then tap a good.</small></div></div>
@@ -1315,6 +1467,15 @@ function V(key){
     case 'bnext':{const L=S.isl[+b].lvl;return L>=BIZ[ISL[+b].biz].max?'Maxed out':bizEffect(+b,L+1);}
     case 'bcost':{const L=S.isl[+b].lvl;return L>=BIZ[ISL[+b].biz].max?'Fully upgraded':`Upgrade to level ${L+1} · ${fmt(bizCost(+b))}`;}
     case 'eta':{const I=ISL[+b];return S.gold>=I.cost?'<span class="ok">You can afford it now</span>':'About '+eta(I.cost).replace('~','')+' at your current income';}
+    case 'rflow':return fmt(regionFlow(+b))+'/s';
+    case 'chaul':{const k=+b,h=convoyHaul(k);return `<span class="${h<regionFlow(k)*0.98?'warn':''}">${fmt(h)}/s</span>`;}
+    case 'hstock':{const k=+b,full=Object.values(S.isl[k].hstock||{}).some(q=>q>=cap()-1);return `<span class="${full?'warn':''}">${fmt(hubStockTotal(k))}${full?' (full!)':''}</span>`;}
+    case 'cships':return S.isl[+b].convoys.length+'/4';
+    case 'ccost':return S.isl[+b].convoys.length>=4?'Full fleet':fmt(convoyCost(+b));
+    case 'cholv':return 'L'+S.isl[+b].chold;
+    case 'chcost':return fmt(choldCost(+b));
+    case 'ccap':return fmt(convoyCap(+b))+' goods';
+    case 'ptier':return PORT_TIERS[portTier()];
     case 'wlvl':return 'L'+S.port.warehouse.lvl;
     case 'cap':return fmt(cap());
     case 'cap2':return 'Holds '+fmt(cap());
@@ -1332,7 +1493,7 @@ function V(key){
     case 'mprice':{const m=merchants.find(x=>x.id==b);return m?fmt(price(m.want)*m.mult)+' gold':'';}
     case 'mtrade':{const m=merchants.find(x=>x.id==b);if(!m)return'';const q=Math.floor(Math.min(S.store[m.want],m.limit-m.sold));
       return m.state!=='docked'?'Trade when docked':m.limit-m.sold<=0?'Bought all they want':q<1?`No ${GOOD[m.want].name} to sell`:`Sell ${fmt(q)} for ${fmt(q*price(m.want)*m.mult)}`;}
-    case 'ehp':{const m=[...merchants,...navy].find(x=>x.id==b);return m?fmt(Math.max(0,m.hp))+' / '+fmt(m.max):'';}
+    case 'ehp':{const m=[...merchants,...foes].find(x=>x.id==b);return m?fmt(Math.max(0,m.hp))+' / '+fmt(m.max):'';}
     case 'why':return raidWhy();
     case 'held':{const q=S.store[b];return `<span class="${q>=cap()?'warn':''}">${fmt(q)}</span>`;}
     case 'heldcap':return fmt(S.store[b])+' / '+fmt(cap());
@@ -1347,7 +1508,7 @@ function V(key){
     case 'fcc':return costHTML(cannonCost()); case 'fhc':return costHTML(flagHullCost());
     case 'heat':return Math.floor(S.heat)+' / 100';
     case 'heatbar':return S.heat+'%';
-    case 'navyN':return navy.filter(n=>n.state!=='sinking').length;
+    case 'navyN':return foes.filter(n=>n.kind==='navy'&&n.state!=='sinking').length;
     case 'boostc':{const B=BOOSTS.find(x=>x.id===b);return boostOn(b)?dur(S.boost[b]-S.time):B.cost+' pearls';}
     case 'bt':return boostOn(b)?'Active · '+dur(S.boost[b]-S.time)+' left':'';
     case 'bbar':{const x=S.bounties.find(y=>y.id==b);return x?Math.min(100,(cntGet(x)-x.start)/x.n*100)+'%':'0%';}
@@ -1378,13 +1539,15 @@ function D(key){
     case 'hull':{const h=hullCost(+b);return !S.port.shipyard.built||!h||!canAfford(h);}
     case 'claim':return ISL[+b].cost>S.gold;
     case 'biz':return S.isl[+b].lvl>=BIZ[ISL[+b].biz].max||bizCost(+b)>S.gold;
+    case 'convoy':return S.isl[+b].convoys.length>=4||convoyCost(+b)>S.gold;
+    case 'chold':return choldCost(+b)>S.gold;
     case 'ware':return !canAfford(warehouseCost());
     case 'build':return !canAfford(BLD[b].cost);
     case 'shop':return !canAfford(shopCost(b));
     case 'none':return true;
     case 'sell':return S.store[b]<1;
     case 'trade':{const m=merchants.find(x=>x.id==b);return !m||m.state!=='docked'||m.limit-m.sold<1||S.store[m.want]<1;}
-    case 'raid':{const m=[...merchants,...navy].find(x=>x.id==b);return !m||!canRaid()||m.state==='sinking';}
+    case 'raid':{const m=[...merchants,...foes].find(x=>x.id==b);return !m||!canRaid()||m.state==='sinking';}
     case 'flag':return !S.port.shipyard.built||!canAfford(FLAG_COST);
     case 'fup':return !canAfford(b==='cannon'?cannonCost():flagHullCost());
     case 'boost':{const B=BOOSTS.find(x=>x.id===b);return !S.port.tavern.built||S.pearls<B.cost||(b!=='hail'&&boostOn(b))||(b==='hail'&&!freeDocks().length);}
@@ -1437,7 +1600,10 @@ const ACT={
   boat:k=>{k=+k;const s=S.isl[k];if(s.fleet.length<6&&S.gold>=boatCost(k)){S.gold-=boatCost(k);s.fleet.push({t:0,dir:1,load:0,sunk:0});SFX.upgrade();toast(`A new ${HULLS[s.hull].name.toLowerCase()} pushes off for ${ISL[k].name}.`);}},
   hull:k=>{k=+k;const c=hullCost(k);if(c&&pay(c)){S.isl[k].hull++;SFX.claim();toast(`${ISL[k].name}'s boats are now ${HULLS[S.isl[k].hull].name.toLowerCase()}s!`);build();renderModal();}},
   claim:k=>claim(+k),
-  charter:k=>{k=+k;const I=ISL[k];if(S.gold<I.cost||S.isl[k].charter)return;S.gold-=I.cost;S.isl[k].charter=true;toast(`${I.name} signs your charter! ${I.fav.map(g=>GOOD[g].name).join(' and ')} now sell for more.`);SFX.claim();recomputeChart(true);build();if(modalState)renderModal();},
+  ally:k=>{k=+k;const I=ISL[k];if(S.gold<I.cost||S.isl[k].owned)return;S.gold-=I.cost;S.isl[k].owned=true;I.fav.forEach(g=>S.seen[g]=S.seen[g]||false);toast(`${I.name} joins you! ${REGIONS[I.reg].name} is open: claim its islands and your convoys will bring their goods home.`);SFX.fanfare();recomputeChart(true);spriteDirty[k]=true;homeDirty=true;fillBounties();build();if(modalState)renderModal();},
+  convoy:k=>{k=+k;const s=S.isl[k],c=convoyCost(k);if(s.convoys.length<4&&S.gold>=c){S.gold-=c;s.convoys.push({t:0,dir:1,load:{},sunk:0});SFX.upgrade();toast(`A new galleon joins the ${ISL[k].name} convoy.`);}},
+  chold:k=>{k=+k;const c=choldCost(k);if(S.gold>=c){S.gold-=c;S.isl[k].chold++;SFX.upgrade();}},
+  charterOld:k=>{k=+k;const I=ISL[k];if(S.gold<I.cost||S.isl[k].charter)return;S.gold-=I.cost;S.isl[k].charter=true;toast(`${I.name} signs your charter! ${I.fav.map(g=>GOOD[g].name).join(' and ')} now sell for more.`);SFX.claim();recomputeChart(true);build();if(modalState)renderModal();},
   bizup:k=>{k=+k;const c=bizCost(k);if(S.gold>=c&&S.isl[k].lvl<BIZ[ISL[k].biz].max){S.gold-=c;S.isl[k].lvl++;SFX.upgrade();calcBonus();if(ISL[k].biz==='look')recomputeChart(true);spriteDirty[k]=true;}},
   ware:()=>{if(pay(warehouseCost())){S.port.warehouse.lvl++;SFX.upgrade();toast(`Warehouse expanded. It holds ${fmt(cap())} of each good.`);renderModal();}},
   build:id=>{const b=BLD[id];if(pay(b.cost)){S.port[id].built=true;SFX.claim();toast(`${b.name} built at ${HOME.name}!`);homeDirty=true;fillBounties();build();renderModal();}},
@@ -1450,7 +1616,7 @@ const ACT={
   auto:id=>{S.auto[id]=!S.auto[id];if(S.auto[id]&&S.keep[id]==null&&usedBy(id).length){S.keep[id]=0.25;toast(`Auto-sell on. Keeping 25% of the ${GOOD[id].name} for your ${usedBy(id).join(' and ')}.`);}SFX.tap();renderModal();},
   keep:arg=>{const[id,v]=arg.split(':');S.keep[id]=+v;SFX.tap();renderModal();},
   trade:id=>{const m=merchants.find(x=>x.id==id);if(m&&m.state==='docked'){const q=Math.floor(Math.min(S.store[m.want],m.limit-m.sold));const v=sell(m.want,q,m.mult);m.sold+=q;if(v>0){toast(`${m.name} paid ${fmt(v)} gold for ${fmt(q)} ${GOOD[m.want].name}!`);SFX.coin();}}},
-  raid:id=>raid([...merchants,...navy].find(x=>x.id==id)),
+  raid:id=>raid([...merchants,...foes].find(x=>x.id==id)),
   buildflag:()=>{if(pay(FLAG_COST)){S.flag.built=true;S.flag.hp=flagMax();SFX.fanfare();toast('The Black Ruin slides down the slipway. Time to go raiding!');fillBounties();build();}},
   fup:w=>{if(w==='cannon'){if(pay(cannonCost())){S.flag.cannon++;SFX.upgrade();}}else if(pay(flagHullCost())){S.flag.hull++;S.flag.hp+=flagMax()-flagMax()/1.32;SFX.upgrade();}},
   boost:id=>{const B=BOOSTS.find(x=>x.id===id);if(S.pearls<B.cost)return;if(id==='hail'){if(spawnMerchant())S.pearls-=B.cost;}else{S.pearls-=B.cost;S.boost[id]=S.time+300;SFX.boost();toast(`${B.name}! Five minutes on the clock.`);}},
@@ -1462,7 +1628,7 @@ const ACT={
 };
 document.addEventListener('click',e=>{const t=e.target.closest('[data-act]');if(!t||t.disabled)return;const f=ACT[t.dataset.act];if(!f)return;
   if(t.dataset.act!=='retire')confirmRetire=false;if(t.dataset.act!=='wipe')confirmWipe=false;f(t.dataset.arg,t,e);update();});
-function resetWorld(){merchants=[];navy=[];flotsam=[];parts=[];storm=null;battle=null;event=null;closeModal();}
+function resetWorld(){merchants=[];foes=[];flotsam=[];parts=[];storm=null;battle=null;event=null;closeModal();}
 function retire(){const d=infamyFor(S.runEarned);if(d<1)return;
   S=freshState({pearls:S.pearls,infamy:S.infamy+d,retires:S.retires+1,totalEarned:S.totalEarned,layout:S.layout,life:S.life,goals:S.goals});
   resetWorld();calcBonus();recomputeChart(false);allDirty();fillBounties();confirmRetire=false;save();build();flyTo(HOME.x,HOME.y,0.85);SFX.fanfare();toast(`A legend retires. Your heir sails with ${S.infamy} Infamy.`);}
@@ -1472,7 +1638,7 @@ function puffIsland(I){for(let k=0;k<6;k++)parts.push({x:I.x+rand(-I.r,I.r)*.6,y
 const cv=$('map'),ctx=cv.getContext('2d');let X=ctx;
 const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
 let W=0,H=0,DPR=1,SC=0.85,OX=0,OY=0,sparkles=[];
-const cam={x:HOME.x,y:HOME.y,z:0.85};let fly=null;
+const cam={x:HOME.x,y:HOME.y,z:0.7};let fly=null;
 function viewRect(){const dock=$dock.offsetHeight,s=snaps(),open=Math.min(sheet.size,s[1]);let w=W,h=H-dock;if(sheet.mode==='bottom')h-=open;else w-=open;return{x:0,y:0,w:Math.max(50,w),h:Math.max(50,h)};}
 function zLimits(){const v=viewRect();return{min:Math.max(0.1,Math.max(v.w,v.h)/WORLD),max:2.2};}
 function applyCam(){const v=viewRect(),L=zLimits();cam.z=clamp(cam.z,L.min,L.max);const hw=v.w/2/cam.z,hh=v.h/2/cam.z;cam.x=clamp(cam.x,hw,WORLD-hw);cam.y=clamp(cam.y,hh,WORLD-hh);SC=cam.z;OX=v.x+v.w/2-cam.x*SC;OY=v.y+v.h/2-cam.y*SC;}
@@ -1501,12 +1667,12 @@ const SHAPE=ISL.map(mkShape),HSHAPE=mkShape(HOME);
 const DECOR=ISL.map(I=>{const R=rng(I.seed*13),a=[];for(let k=0;k<14;k++){const ang=R()*Math.PI*2,d=Math.sqrt(R())*I.r*0.52;a.push({x:Math.cos(ang)*d,y:Math.sin(ang)*d-3,s:0.85+R()*0.4,p:R()*6});}a.sort((p,q)=>p.y-q.y);return a;});
 const SPR=1.6,sprites=[],spriteKey=[];let spriteDirty={},homeSprite=null,homeKey='',homeDirty=true,fogDirty=true;
 const tierOf=h=>h>=40?4:h>=25?3:h>=12?2:h>=5?1:0;
-function islandKey(k){const s=S.isl[k],I=ISL[k];return [s.owned?1:0,s.charter?1:0,I.type==='res'?tierOf(s.hands):Math.min(5,Math.floor(s.lvl/5))].join();}
+function islandKey(k){const s=S.isl[k],I=ISL[k];return [s.owned?1:0,I.type==='res'?tierOf(s.hands):Math.min(5,Math.floor(s.lvl/5))].join();}
 function allDirty(){for(let k=0;k<ISL.length;k++)spriteDirty[k]=true;homeDirty=true;for(const k in portraits)delete portraits[k];fogDirty=true;}
-function makeSprite(I,body){const R=I.r*1.6+22,size=Math.ceil(R*2*SPR),c=document.createElement('canvas');c.width=c.height=size;const x=c.getContext('2d'),prev=X;X=x;
+function makeSprite(I,body){const R=I.r*1.6+(I.type==='home'?60:22),size=Math.ceil(R*2*SPR),c=document.createElement('canvas');c.width=c.height=size;const x=c.getContext('2d'),prev=X;X=x;
   x.setTransform(SPR,0,0,SPR,size/2,size/2);x.lineJoin='round';x.lineCap='round';body(I);X=prev;return{c,R};}
 function getSprite(k){const key=islandKey(k);if(!sprites[k]||spriteKey[k]!==key||spriteDirty[k]){spriteKey[k]=key;spriteDirty[k]=false;sprites[k]=makeSprite(ISL[k],drawIslandBody);delete portraits[k];}return sprites[k];}
-function getHome(){const key=BUILDINGS.map(b=>S.port[b.id].built?1:0).join('');if(!homeSprite||homeKey!==key||homeDirty){homeKey=key;homeDirty=false;homeSprite=makeSprite(HOME,drawHomeBody);}return homeSprite;}
+function getHome(){const key=BUILDINGS.map(b=>S.port[b.id].built?1:0).join('')+portTier()+HUBS.map(H=>S.isl[H.k].owned?1:0).join('');if(!homeSprite||homeKey!==key||homeDirty){homeKey=key;homeDirty=false;homeSprite=makeSprite(HOME,drawHomeBody);}return homeSprite;}
 function islandPortrait(k){const key=islandKey(k)+(charted[k]?1:0);if(portraits[k]&&portraits[k].key===key)return portraits[k].url;
   const sp=getSprite(k),c=document.createElement('canvas');c.width=c.height=168;const x=c.getContext('2d');
   const g=x.createRadialGradient(84,70,10,84,84,120);g.addColorStop(0,'#2a9ad0');g.addColorStop(1,'#145a8c');x.fillStyle=g;x.fillRect(0,0,168,168);
@@ -1549,71 +1715,141 @@ function tower(x,y,h,stripe){X.fillStyle='rgba(0,0,0,.25)';X.beginPath();X.ellip
   if(stripe){X.save();X.clip();X.fillStyle='#e5493a';for(let k=0;k<h;k+=12)X.fillRect(x-6,y-k-10,12,5);X.restore();}
   X.beginPath();X.moveTo(x-5,y);X.lineTo(x-3.5,y-h);X.lineTo(x+3.5,y-h);X.lineTo(x+5,y);X.closePath();X.stroke();
   X.fillStyle=stripe?'#ffe08a':'#8a5a2a';X.fillRect(x-5,y-h-6,10,6);X.strokeRect(x-5,y-h-6,10,6);X.fillStyle=stripe?'#e5493a':'#5a3a1e';X.beginPath();X.moveTo(x-6,y-h-6);X.lineTo(x,y-h-12);X.lineTo(x+6,y-h-6);X.closePath();X.fill();X.stroke();}
-function islandGround(sh,r){
-  X.fillStyle='rgba(10,60,90,.35)';X.save();X.translate(7,12);X.fill(sh.sand);X.restore();
-  const g=X.createRadialGradient(0,0,10,0,0,r*1.55);g.addColorStop(0,'rgba(120,240,225,.95)');g.addColorStop(0.6,'rgba(70,215,210,.75)');g.addColorStop(1,'rgba(40,170,200,0)');X.fillStyle=g;X.fill(sh.reef);
-  X.fillStyle='#c48a4a';X.fill(sh.cliff);X.lineWidth=2.6;X.strokeStyle=OUTL;X.stroke(sh.cliff);
-  const sg=X.createLinearGradient(0,-r,0,r);sg.addColorStop(0,'#fff0c4');sg.addColorStop(1,'#e8be78');X.fillStyle=sg;X.fill(sh.sand);X.stroke(sh.sand);}
-function grass(sh,r,c0,c1){const g=X.createRadialGradient(-r*0.3,-r*0.4,4,0,0,r);g.addColorStop(0,c0);g.addColorStop(1,c1);X.fillStyle=g;X.fill(sh.grass);X.lineWidth=1.8;X.strokeStyle='rgba(40,80,20,.5)';X.stroke(sh.grass);X.strokeStyle=OUTL;X.lineWidth=1.6;}
+const BIOME={
+  tropic:{sand:['#fff0c4','#e8be78'],cliff:'#c48a4a',grass:['#9ae25a','#3f9a34'],reef:'120,240,225'},
+  desert:{sand:['#ffe8b8','#e8b068'],cliff:'#b8743a',grass:['#f6d08a','#d8a058'],reef:'150,235,215'},
+  ice:   {sand:['#ffffff','#d6e8f4'],cliff:'#7aa0c0',grass:['#ffffff','#c8e0f0'],reef:'210,245,255'},
+  fire:  {sand:['#8a7a76','#4a3c3a'],cliff:'#2a1c1a',grass:['#5a4c4a','#2e2422'],reef:'255,150,90'},
+  jungle:{sand:['#f4e4b4','#d0ac70'],cliff:'#8a6a3a',grass:['#4ad04a','#167a2a'],reef:'110,235,190'},
+  ghost: {sand:['#dcdcd0','#a0a096'],cliff:'#5a5a6a',grass:['#90a890','#4a5a52'],reef:'170,255,215'},
+  navy:  {sand:['#ecece4','#bcbcb4'],cliff:'#7a7a80',grass:['#c0c4cc','#6a707c'],reef:'150,210,230'},
+};
+const biomeOf=I=>I.type==='home'?'tropic':I.type==='navy'?'navy':REGIONS[I.reg].biome;
+function islandGround(sh,r,B=BIOME.tropic){
+  X.fillStyle='rgba(10,50,80,.35)';X.save();X.translate(7,12);X.fill(sh.sand);X.restore();
+  const g=X.createRadialGradient(0,0,10,0,0,r*1.55);g.addColorStop(0,`rgba(${B.reef},.95)`);g.addColorStop(0.6,`rgba(${B.reef},.6)`);g.addColorStop(1,`rgba(${B.reef},0)`);X.fillStyle=g;X.fill(sh.reef);
+  X.fillStyle=B.cliff;X.fill(sh.cliff);X.lineWidth=2.6;X.strokeStyle=OUTL;X.stroke(sh.cliff);
+  const sg=X.createLinearGradient(0,-r,0,r);sg.addColorStop(0,B.sand[0]);sg.addColorStop(1,B.sand[1]);X.fillStyle=sg;X.fill(sh.sand);X.stroke(sh.sand);}
+function grass(sh,r,c0,c1){const g=X.createRadialGradient(-r*0.3,-r*0.4,4,0,0,r);g.addColorStop(0,c0);g.addColorStop(1,c1);X.fillStyle=g;X.fill(sh.grass);X.lineWidth=1.8;X.strokeStyle='rgba(40,60,30,.35)';X.stroke(sh.grass);X.strokeStyle=OUTL;X.lineWidth=1.6;}
 const ROCKY={iron:1,goldore:1,gems:1};
-function drawIslandBody(I){
-  const s=S.isl[I.k],sh=SHAPE[I.k],d=DECOR[I.k];
-  islandGround(sh,I.r);
-  if(I.type==='port'){drawPortTown(I,s);return;}
-  if(I.type==='navy'){drawFortress(I);return;}
-  if(I.type==='res'&&ROCKY[I.good])grass(sh,I.r,'#c8c2b2','#7a7468');else if(I.good==='spice'||I.good==='coffee')grass(sh,I.r,'#c8e06a','#5a8a2a');else grass(sh,I.r,'#9ae25a','#3f9a34');
-  if(I.type==='res'){const G=I.good;
-    if(ROCKY[G]){X.fillStyle='rgba(0,0,0,.25)';X.beginPath();X.ellipse(6,8,30,12,0,0,7);X.fill();
-      X.fillStyle=G==='gems'?'#7a8aa0':'#8a8e98';X.beginPath();X.moveTo(-30,8);X.lineTo(-8,-34);X.lineTo(4,-22);X.lineTo(14,-40);X.lineTo(34,8);X.closePath();X.fill();X.stroke();
-      X.fillStyle='rgba(255,255,255,.35)';X.beginPath();X.moveTo(-8,-34);X.lineTo(-2,8);X.lineTo(-30,8);X.closePath();X.fill();X.fillStyle='rgba(255,255,255,.5)';X.beginPath();X.moveTo(14,-40);X.lineTo(10,8);X.lineTo(4,-22);X.closePath();X.fill();
-      X.fillStyle='#2a2018';X.beginPath();X.moveTo(-2,8);X.lineTo(-2,0);X.quadraticCurveTo(4,-8,10,0);X.lineTo(10,8);X.fill();
-      if(G==='goldore'){X.fillStyle='#ffd84a';for(const[a,b]of[[-14,-8],[8,-18],[20,-4],[-4,-20]]){X.beginPath();X.arc(a,b,2.2,0,7);X.fill();}}
-      for(const p of d.slice(0,6)){if(G==='gems')crystal(p.x*1.1,p.y*0.6+20,p.s*0.9,['#5ae0d0','#e85aa8','#8a6aff'][Math.floor(p.p)%3]);else rock(p.x*1.1,p.y*0.6+20,p.s*0.8);}
-      for(const p of d.slice(10))palm(p.x,p.y+18,p.s*0.8,p.p);}
-    else for(const p of d){const{x,y}=p,k=p.s;
+function cactus(x,y,s){X.fillStyle='rgba(80,50,20,.25)';X.beginPath();X.ellipse(x+4*s,y+2,6*s,2.5*s,0,0,7);X.fill();X.lineWidth=1.4;X.strokeStyle=OUTL;
+  const g=X.createLinearGradient(x-3*s,0,x+3*s,0);g.addColorStop(0,'#8ad85a');g.addColorStop(1,'#2f8a3a');X.fillStyle=g;
+  const arm=(ax,ay,dx,h)=>{X.beginPath();X.moveTo(ax,ay);X.lineTo(ax+dx,ay);X.lineTo(ax+dx,ay-h);X.arc(ax+dx+(dx>0?-1.6:1.6)*s,ay-h,1.6*s,dx>0?0:Math.PI,dx>0?Math.PI:0,dx>0);X.lineTo(ax+dx+(dx>0?-3.2:3.2)*s,ay-2.5*s);X.lineTo(ax,ay-2.5*s);X.closePath();X.fill();X.stroke();};
+  X.beginPath();X.moveTo(x-2.6*s,y);X.lineTo(x-2.6*s,y-14*s);X.arc(x,y-14*s,2.6*s,Math.PI,0);X.lineTo(x+2.6*s,y);X.closePath();X.fill();X.stroke();arm(x+2.6*s,y-6*s,4*s,6*s);arm(x-2.6*s,y-8*s,-4*s,5*s);}
+function snowPine(x,y,k){pine(x,y,k);X.fillStyle='#ffffff';for(const[dy,w]of[[0,9],[-7,7],[-13,5]]){X.beginPath();X.moveTo(x,y+dy-10*k);X.lineTo(x+w*k*0.55,y+dy-4.5*k);X.lineTo(x-w*k*0.55,y+dy-4.5*k);X.closePath();X.fill();}}
+function volcano(x,y,s,t){X.fillStyle='rgba(0,0,0,.3)';X.beginPath();X.ellipse(x+6,y+8,34*s,12*s,0,0,7);X.fill();X.lineWidth=1.8;X.strokeStyle=OUTL;
+  const g=X.createLinearGradient(x-30*s,0,x+30*s,0);g.addColorStop(0,'#6a5652');g.addColorStop(1,'#2a1c1a');X.fillStyle=g;
+  X.beginPath();X.moveTo(x-32*s,y+8*s);X.lineTo(x-8*s,y-30*s);X.lineTo(x+8*s,y-30*s);X.lineTo(x+32*s,y+8*s);X.closePath();X.fill();X.stroke();
+  X.fillStyle='#ff6a1a';X.beginPath();X.ellipse(x,y-30*s,8*s,3*s,0,0,7);X.fill();X.stroke();
+  X.strokeStyle='#ff8a2a';X.lineWidth=2.4*s;X.beginPath();X.moveTo(x-3*s,y-28*s);X.quadraticCurveTo(x-8*s,y-14*s,x-12*s,y+2*s);X.moveTo(x+4*s,y-28*s);X.quadraticCurveTo(x+6*s,y-12*s,x+14*s,y);X.stroke();X.strokeStyle=OUTL;X.lineWidth=1.6;}
+function lavaCracks(r,R){X.strokeStyle='#ff7a2a';X.lineWidth=1.8;X.beginPath();for(let q=0;q<5;q++){let px=(R()-.5)*r,py=(R()-.5)*r*0.8;X.moveTo(px,py);for(let s=0;s<3;s++){px+=(R()-.5)*16;py+=(R()-.5)*12;X.lineTo(px,py);}}X.stroke();X.strokeStyle=OUTL;X.lineWidth=1.6;}
+function deadTree(x,y,s){X.fillStyle='rgba(0,0,0,.25)';X.beginPath();X.ellipse(x+5*s,y+2,7*s,2.5*s,0,0,7);X.fill();X.strokeStyle='#2a2430';X.lineWidth=2.6*s;X.lineCap='round';
+  X.beginPath();X.moveTo(x,y);X.quadraticCurveTo(x-2*s,y-8*s,x+1*s,y-16*s);X.moveTo(x+0.5*s,y-9*s);X.lineTo(x+6*s,y-14*s);X.moveTo(x,y-12*s);X.lineTo(x-6*s,y-17*s);X.moveTo(x+1*s,y-16*s);X.lineTo(x+4*s,y-21*s);X.stroke();X.strokeStyle=OUTL;X.lineWidth=1.6;}
+function ghostLamp(x,y){X.fillStyle='#3a3440';X.fillRect(x-0.8,y-12,1.8,12);const g=X.createRadialGradient(x,y-13,0,x,y-13,9);g.addColorStop(0,'rgba(140,255,200,.9)');g.addColorStop(1,'rgba(140,255,200,0)');X.fillStyle=g;X.beginPath();X.arc(x,y-13,9,0,7);X.fill();X.fillStyle='#bfffe0';X.beginPath();X.arc(x,y-13,2.2,0,7);X.fill();}
+function jungleTree(x,y,s){X.fillStyle='rgba(10,50,20,.3)';X.beginPath();X.ellipse(x+5*s,y+3,10*s,4*s,0,0,7);X.fill();X.lineWidth=1.4;X.strokeStyle=OUTL;
+  X.fillStyle='#7a4a22';X.fillRect(x-1.5*s,y-6*s,3*s,7*s);
+  for(const[dx,dy,r,c]of[[-4,-9,6,'#1f7a2a'],[4,-10,6,'#2a8a32'],[0,-14,7,'#3aa83a']]){const g=X.createRadialGradient(x+dx*s-2,y+dy*s-2,1,x+dx*s,y+dy*s,r*s);g.addColorStop(0,lighten(c,0.3));g.addColorStop(1,c);X.fillStyle=g;X.beginPath();X.arc(x+dx*s,y+dy*s,r*s,0,7);X.fill();X.stroke();}}
+function dunes(r,R){X.strokeStyle='rgba(170,110,50,.45)';X.lineWidth=1.6;for(let q=0;q<6;q++){const x=(R()-.5)*r*1.1,y=(R()-.5)*r*0.8,w=10+R()*14;X.beginPath();X.moveTo(x-w,y);X.quadraticCurveTo(x,y-5,x+w,y);X.stroke();}X.strokeStyle=OUTL;X.lineWidth=1.6;}
+function saltFlats(r,R){for(let q=0;q<4;q++){X.fillStyle='rgba(255,255,255,.85)';X.beginPath();X.ellipse((R()-.5)*r*0.9,(R()-.5)*r*0.6,8+R()*10,4+R()*4,0,0,7);X.fill();}}
+function decorBiome(I,bio,d,s){
+  const G=I.good,R=rng(I.seed*3);
+  if(bio==='tropic'){
+    for(const p of d){const{x,y}=p,k=p.s;
+      if(I.type!=='res'){if(p.p<(s.owned?2.2:4))palm(x,y,k,p.p);continue;}
       if(G==='timber'){if(p.p>3)palm(x,y,k,p.p);else pine(x,y,k);}
       else if(G==='fish'){if(p.p<2)palm(x,y,k,p.p);else if(p.p<4){X.strokeStyle='#6a4a2a';X.lineWidth=1.2;X.beginPath();X.moveTo(x-7,y);X.lineTo(x+7,y);X.stroke();X.strokeStyle=OUTL;for(let q=-1;q<=1;q++){X.fillStyle='#9fd8ec';X.beginPath();X.ellipse(x+q*4.5,y+3.5,1.6,3.4,0,0,7);X.fill();}}else rock(x,y,k*0.6);}
       else if(G==='cane'){if(p.p<1.5)palm(x,y,k,p.p);else{for(let q=-2;q<=2;q++){X.strokeStyle=q%2?'#b8e05a':'#7fc03a';X.lineWidth=2;X.beginPath();X.moveTo(x+q*2.5,y+3);X.lineTo(x+q*2.5+Math.sin(q+p.p)*1.4,y-10*k);X.stroke();}X.strokeStyle=OUTL;X.lineWidth=1.6;}}
       else if(G==='hemp'){if(p.p<1.8)palm(x,y,k,p.p);else bush(x,y,k,'#8fd85a','#3f8a2a');}
-      else if(G==='spice'){if(p.p<1.5)palm(x,y,k,p.p);else bush(x,y,k*0.9,['#ffb84a','#ff6a3a','#ffd84a','#e84a5a'][Math.floor(p.p)%4],'#a83a1a');}
-      else if(G==='coffee'){if(p.p<1.5)palm(x,y,k,p.p);else bush(x,y,k*0.85,'#5aa04a','#1f5a2a','#e5493a');}
-      else if(G==='silk'){if(p.p<2)palm(x,y,k,p.p);else if(p.p<4.5)bush(x,y,k*1.1,'#c8a0e0','#6a3a8a');else{X.strokeStyle='#5a3a1e';X.lineWidth=1.2;X.beginPath();X.moveTo(x-8,y-6);X.lineTo(x+8,y-6);X.stroke();X.strokeStyle=OUTL;['#e88ad0','#5ab8e8','#ffd84a'].forEach((c,q)=>{X.fillStyle=c;X.fillRect(x-7+q*5,y-6,4,7);});}}
-    }
-  } else {
-    for(const p of d.slice(0,s.owned?5:9))palm(p.x,p.y,p.s,p.p);
-    if(s.owned){const B=I.biz;
-      if(B==='trade'){['#e5493a','#3aa0e8','#ffd84a'].forEach((c,q)=>{const x=-12+q*12,y=6;X.fillStyle='rgba(0,0,0,.25)';X.fillRect(x-4,y+1,12,4);X.fillStyle='#b8834a';X.fillRect(x-5,y-6,10,7);X.strokeRect(x-5,y-6,10,7);X.fillStyle=c;X.beginPath();X.moveTo(x-7,y-6);X.lineTo(x,y-13);X.lineTo(x+7,y-6);X.closePath();X.fill();X.stroke();});}
-      else if(B==='light')tower(I.r*0.35,I.r*0.2,34,true);
-      else if(B==='market'){[[-12,-4,'#e5493a'],[4,-10,'#3a8ac4'],[14,4,'#f0a92c'],[-4,10,'#3fc46c'],[-18,10,'#c43a3a']].forEach(([x,y,c])=>hut3d(x,y,10,7,c));}
-      else if(B==='pearl'){const g=X.createRadialGradient(0,0,2,0,0,I.r*0.45);g.addColorStop(0,'#8ff0e8');g.addColorStop(1,'#2ab0c0');X.fillStyle=g;X.beginPath();X.ellipse(0,0,I.r*0.45,I.r*0.32,0,0,7);X.fill();X.stroke();
+      else palm(x,y,k,p.p);}
+  } else if(bio==='desert'){
+    dunes(I.r,R);if(G==='salt')saltFlats(I.r,R);
+    for(const p of d.slice(0,10)){const{x,y}=p,k=p.s;
+      if(p.p<1.4)palm(x,y,k*0.9,p.p);else if(G==='spice'&&p.p<4)bush(x,y,k*0.9,['#ffb84a','#ff6a3a','#ffd84a'][Math.floor(p.p)%3],'#a83a1a');else if(p.p<5)cactus(x,y,k);else rock(x,y,k*0.6,'#e8a878','#9a5a3a');}
+  } else if(bio==='ice'){
+    for(const p of d.slice(0,11)){const{x,y}=p,k=p.s;
+      if(G==='frost'&&p.p<3)crystal(x,y,k,'#9ad8ff');else if(G==='iron'&&p.p<3)rock(x,y,k*0.8,'#e8eef4','#7a8a9a');
+      else if(G==='fish'&&p.p<2){X.strokeStyle='#6a4a2a';X.lineWidth=1.2;X.beginPath();X.moveTo(x-7,y);X.lineTo(x+7,y);X.stroke();X.strokeStyle=OUTL;for(let q=-1;q<=1;q++){X.fillStyle='#9fd8ec';X.beginPath();X.ellipse(x+q*4.5,y+3.5,1.6,3.4,0,0,7);X.fill();}}
+      else if(p.p<5)snowPine(x,y,k);else crystal(x,y,k*0.7,'#d6f0ff');}
+  } else if(bio==='fire'){
+    lavaCracks(I.r,R);
+    if(I.type==='res')volcano(0,-4,I.r/60,0);
+    for(const p of d.slice(0,8)){const{x,y}=p,k=p.s;if(Math.hypot(x,y+4)<I.r*0.32&&I.type==='res')continue;
+      if(G==='obsidian'&&p.p<3.5)crystal(x,y,k,'#4a3a6a');else if(G==='goldore'&&p.p<3){rock(x,y,k*0.8,'#8a7a70','#3a2a26');X.fillStyle='#ffd84a';X.beginPath();X.arc(x,y-2,1.8,0,7);X.fill();}
+      else rock(x,y,k*0.7,'#7a6a66','#2a1c1a');}
+  } else if(bio==='jungle'){
+    for(const p of d){const{x,y}=p,k=p.s;
+      if(G==='coffee'&&p.p<3)bush(x,y,k*0.85,'#5aa04a','#1f5a2a','#e5493a');
+      else if(G==='cocoa'&&p.p<3)bush(x,y,k*0.95,'#4a9a3a','#1a5a1a','#ff9a2a');
+      else if(G==='silk'&&p.p<2.5)bush(x,y,k*1.05,'#c8a0e0','#6a3a8a');
+      else if(G==='gems'&&p.p<2.5)crystal(x,y,k*0.9,['#5ae0d0','#e85aa8','#8a6aff'][Math.floor(p.p*3)%3]);
+      else if(p.p<4.6)jungleTree(x,y,k);else palm(x,y,k,p.p);}
+  } else if(bio==='ghost'){
+    for(const p of d.slice(0,10)){const{x,y}=p,k=p.s;
+      if(G==='amber'&&p.p<3)crystal(x,y,k,'#ffa02a');else if(G==='gems'&&p.p<2.5)crystal(x,y,k*0.9,'#8a6aff');else if(G==='silk'&&p.p<2.5)bush(x,y,k,'#b890d0','#4a2a6a');
+      else if(p.p<4.4)deadTree(x,y,k);else ghostLamp(x,y);}
+  }
+  if(I.type==='res'&&ROCKY[G]&&bio!=='fire'){X.fillStyle='rgba(0,0,0,.2)';X.beginPath();X.ellipse(6,8,26,10,0,0,7);X.fill();
+    X.fillStyle=bio==='ice'?'#cfe0ee':'#8a8e98';X.beginPath();X.moveTo(-26,8);X.lineTo(-6,-28);X.lineTo(4,-18);X.lineTo(12,-32);X.lineTo(30,8);X.closePath();X.fill();X.stroke();
+    X.fillStyle='rgba(255,255,255,.5)';X.beginPath();X.moveTo(12,-32);X.lineTo(9,-6);X.lineTo(4,-18);X.closePath();X.fill();
+    X.fillStyle='#2a2018';X.beginPath();X.moveTo(-2,8);X.lineTo(-2,0);X.quadraticCurveTo(4,-7,10,0);X.lineTo(10,8);X.fill();}
+}
+function drawIslandBody(I){
+  const s=S.isl[I.k],sh=SHAPE[I.k],d=DECOR[I.k],bio=biomeOf(I),B=BIOME[bio];
+  islandGround(sh,I.r,B);
+  if(I.type==='port'){drawPortTown(I,s,bio);return;}
+  if(I.type==='navy'){drawFortress(I);return;}
+  grass(sh,I.r,B.grass[0],B.grass[1]);
+  decorBiome(I,bio,d,s);
+  if(I.type==='biz'){
+    if(s.owned){const BZ=I.biz;
+      if(BZ==='trade'){['#e5493a','#3aa0e8','#ffd84a'].forEach((c,q)=>{const x=-12+q*12,y=6;X.fillStyle='rgba(0,0,0,.25)';X.fillRect(x-4,y+1,12,4);X.fillStyle='#b8834a';X.fillRect(x-5,y-6,10,7);X.strokeRect(x-5,y-6,10,7);X.fillStyle=c;X.beginPath();X.moveTo(x-7,y-6);X.lineTo(x,y-13);X.lineTo(x+7,y-6);X.closePath();X.fill();X.stroke();});}
+      else if(BZ==='light')tower(I.r*0.35,I.r*0.2,34,true);
+      else if(BZ==='market'){[[-12,-4,'#e5493a'],[4,-10,'#3a8ac4'],[14,4,'#f0a92c'],[-4,10,'#3fc46c'],[-18,10,'#c43a3a']].forEach(([x,y,c])=>hut3d(x,y,10,7,c));}
+      else if(BZ==='pearl'){const g=X.createRadialGradient(0,0,2,0,0,I.r*0.45);g.addColorStop(0,'#8ff0e8');g.addColorStop(1,'#2ab0c0');X.fillStyle=g;X.beginPath();X.ellipse(0,0,I.r*0.45,I.r*0.32,0,0,7);X.fill();X.stroke();
         for(const[a,b]of[[-6,-2],[6,3]]){X.fillStyle='#f0b0d8';X.beginPath();X.ellipse(a,b,4,2.5,0,0,7);X.fill();X.stroke();X.fillStyle='#fff';X.beginPath();X.arc(a,b-1,1.3,0,7);X.fill();}}
-      else if(B==='wright'){X.strokeStyle='#8a5a2a';X.lineWidth=1.8;for(let q=0;q<6;q++){X.beginPath();X.arc(0,2,13-q*0.6,0.15+q*0.04,Math.PI-0.15);X.stroke();}X.strokeStyle=OUTL;hut3d(-16,-8,10,7,'#3a8ac4');}
-      else if(B==='look')tower(0,6,40,false);
+      else if(BZ==='wright'){X.strokeStyle='#8a5a2a';X.lineWidth=1.8;for(let q=0;q<6;q++){X.beginPath();X.arc(0,2,13-q*0.6,0.15+q*0.04,Math.PI-0.15);X.stroke();}X.strokeStyle=OUTL;hut3d(-16,-8,10,7,'#3a8ac4');}
+      else if(BZ==='look')tower(0,6,40,false);
       pole(I.r*-0.2,-I.r*0.15,'#1a1a1a',16);
     } else {X.fillStyle='#8a5a2a';X.fillRect(-1,-14,2.5,16);X.fillStyle='#e0b878';X.fillRect(-8,-18,16,8);X.lineWidth=1.2;X.strokeRect(-8,-18,16,8);}
   }
   if(I.type==='res'&&s.owned){
     const R=ROUTES[I.k],dx=-R.ux,dy=-R.uy;
     X.save();X.translate(dx*I.r*0.78,dy*I.r*0.78);X.rotate(Math.atan2(dy,dx));X.fillStyle='rgba(0,0,0,.25)';X.fillRect(3,-1,22,7);
-    X.fillStyle='#b8834a';X.fillRect(0,-3.5,22,7);X.lineWidth=1.4;X.strokeRect(0,-3.5,22,7);X.strokeStyle='rgba(90,50,20,.6)';for(let q=4;q<22;q+=4){X.beginPath();X.moveTo(q,-3.5);X.lineTo(q,3.5);X.stroke();}X.strokeStyle=OUTL;X.restore();
-    const bx=dx*I.r*0.42,by=dy*I.r*0.42,L=s.hands;
+    X.fillStyle='#b8834a';X.fillRect(0,-3.5,22,7);X.lineWidth=1.4;X.strokeRect(0,-3.5,22,7);X.restore();
+    const bx=dx*I.r*0.42,by=dy*I.r*0.42,L=s.hands,roof=bio==='ice'?'#e8f4ff':bio==='desert'?'#d88a4a':bio==='fire'?'#c43a2a':bio==='ghost'?'#6a4a8a':'#d9643a';
     if(L<5){X.fillStyle='rgba(0,0,0,.25)';X.beginPath();X.ellipse(bx+3,by+2,8,3,0,0,7);X.fill();X.lineWidth=1.4;X.fillStyle='#f0e0b0';X.beginPath();X.moveTo(bx-7,by+3);X.lineTo(bx,by-9);X.lineTo(bx+7,by+3);X.closePath();X.fill();X.stroke();X.fillStyle='#c84a3a';X.beginPath();X.moveTo(bx,by-9);X.lineTo(bx+7,by+3);X.lineTo(bx+2,by+3);X.closePath();X.fill();}
-    else hut3d(bx,by+4,12,8,'#d9643a');
+    else hut3d(bx,by+4,12,8,roof);
     if(L>=12)hut3d(bx+dy*15,by-dx*15+4,10,7,'#3a8ac4');
     if(L>=25)hut3d(bx-dy*15,by+dx*15+4,11,7,'#c43a3a');
     if(L>=40)tower(-dx*I.r*0.3,-dy*I.r*0.3,22,false);
     pole(bx+6,by-10,'#1a1a1a',14);
   }
 }
-function drawPortTown(I,s){const r=I.r,R=rng(I.seed*31);
-  grass(SHAPE[I.k],r,'#d8c8a0','#9a8a68');
-  X.fillStyle='rgba(255,255,255,.15)';X.beginPath();X.ellipse(0,0,r*0.3,r*0.2,0,0,7);X.fill();
-  for(let q=0;q<4;q++){const a=q*Math.PI/2+0.5;X.save();X.rotate(a);X.fillStyle='rgba(0,0,0,.25)';X.fillRect(r*0.75+3,-2,40,10);X.fillStyle='#b8834a';X.fillRect(r*0.75,-4,40,8);X.lineWidth=1.4;X.strokeRect(r*0.75,-4,40,8);X.restore();}
-  const hs=[];for(let q=0;q<22;q++){const a=R()*Math.PI*2,d=r*(0.28+R()*0.42);hs.push({x:Math.cos(a)*d,y:Math.sin(a)*d*0.8,w:9+R()*6,c:['#e5493a','#3a8ac4','#f0a92c','#3fc46c','#c43a3a','#8a4ac4'][Math.floor(R()*6)]});}
-  hs.sort((a,b)=>a.y-b.y);for(const h of hs)hut3d(h.x,h.y,h.w,h.w*0.65,h.c);
-  tower(-r*0.62,-r*0.3,38,true);hut3d(0,-4,20,13,'#d8a020','#fff0d0','#3fc46c');
-  if(s.charter)pole(r*0.2,-r*0.35,'#1a1a1a',20);
-  for(const a of[0.3,2.2,4.1]){const x=Math.cos(a)*r*0.82,y=Math.sin(a)*r*0.82;palm(x,y,1,a);}
+const TOWN={tropic:{walls:['#f0d8a8'],roofs:['#e5493a','#3a8ac4','#f0a92c','#3fc46c']},
+  desert:{walls:['#f4e2c0','#e8cfa0'],roofs:['#f4f4ec','#3a8ac4','#e0a040'],dome:true},
+  ice:{walls:['#c8d8e8','#a8c0d8'],roofs:['#ffffff'],snow:true},
+  fire:{walls:['#8a7a76','#6a5a56'],roofs:['#c43a2a','#8a2a1a','#e06a2a']},
+  jungle:{walls:['#c8a070','#a8804a'],roofs:['#2fa58a','#3fc46c','#c8a020']},
+  ghost:{walls:['#9a9aaa','#7a7a8a'],roofs:['#6a4a8a','#3a6a6a','#4a3a5a'],lamps:true}};
+function townHouse(x,y,w,st,R){const wall=st.walls[Math.floor(R()*st.walls.length)],roof=st.roofs[Math.floor(R()*st.roofs.length)];
+  if(st.dome){X.fillStyle='rgba(0,0,0,.25)';X.beginPath();X.ellipse(x+3,y+2,w*0.7,w*0.25,0,0,7);X.fill();X.lineWidth=1.4;X.strokeStyle=OUTL;const h=w*0.6;
+    X.fillStyle=wall;X.fillRect(x-w/2,y-h,w,h);X.strokeRect(x-w/2,y-h,w,h);X.fillStyle=roof;X.beginPath();X.arc(x,y-h,w/2,Math.PI,0);X.closePath();X.fill();X.stroke();X.fillStyle='#4a2a12';X.fillRect(x-1.5,y-h*0.55,3,h*0.55);return;}
+  hut3d(x,y,w,w*0.65,roof,wall);if(st.snow){X.fillStyle='#ffffff';X.beginPath();X.moveTo(x-w/2+1,y-w*0.65-w*0.6);X.lineTo(x+w/2-1,y-w*0.65-w*0.6);X.lineTo(x+w/2-3,y-w*0.65-w*0.2);X.lineTo(x-w/2+3,y-w*0.65-w*0.2);X.closePath();X.fill();}}
+function drawPortTown(I,s,bio){const r=I.r,R=rng(I.seed*31),st=TOWN[bio]||TOWN.tropic,B=BIOME[bio];
+  grass(SHAPE[I.k],r,B.grass[0],B.grass[1]);
+  X.fillStyle='rgba(255,255,255,.18)';X.beginPath();X.ellipse(0,0,r*0.3,r*0.2,0,0,7);X.fill();
+  for(let q=0;q<4;q++){const a=q*Math.PI/2+0.5;X.save();X.rotate(a);X.fillStyle='rgba(0,0,0,.25)';X.fillRect(r*0.75+3,-2,44,10);X.fillStyle='#b8834a';X.fillRect(r*0.75,-4,44,8);X.lineWidth=1.4;X.strokeStyle=OUTL;X.strokeRect(r*0.75,-4,44,8);X.restore();}
+  if(bio==='fire')volcano(-r*0.25,-r*0.35,1.1,0);
+  if(bio==='jungle')for(let q=0;q<6;q++){const a=R()*Math.PI*2;jungleTree(Math.cos(a)*r*0.7,Math.sin(a)*r*0.55,1.1);}
+  if(bio==='ice')for(let q=0;q<5;q++){const a=R()*Math.PI*2;snowPine(Math.cos(a)*r*0.7,Math.sin(a)*r*0.55,1);}
+  if(bio==='desert')for(let q=0;q<4;q++){const a=R()*Math.PI*2;palm(Math.cos(a)*r*0.7,Math.sin(a)*r*0.55,1.1,a);}
+  if(bio==='ghost')for(let q=0;q<5;q++){const a=R()*Math.PI*2;deadTree(Math.cos(a)*r*0.7,Math.sin(a)*r*0.55,1.2);}
+  const hs=[];for(let q=0;q<24;q++){const a=R()*Math.PI*2,d=r*(0.22+R()*0.44);hs.push({x:Math.cos(a)*d,y:Math.sin(a)*d*0.8,w:10+R()*7});}
+  hs.sort((a,b)=>a.y-b.y);for(const h of hs)townHouse(h.x,h.y,h.w,st,R);
+  if(st.lamps)for(let q=0;q<6;q++){const a=q*1.05;ghostLamp(Math.cos(a)*r*0.5,Math.sin(a)*r*0.4);}
+  tower(-r*0.62,-r*0.3,42,true);townHouse(0,-2,26,st,()=>0.1);
+  pole(r*0.18,-r*0.32,s.owned?'#1a1a1a':'#3fc46c',24);
+  if(s.owned)pole(-r*0.1,-r*0.4,'#1a1a1a',20);
 }
 function drawFortress(I){const r=I.r;grass(SHAPE[I.k],r,'#b8bcc4','#6a707c');
   const n=10;X.lineWidth=2;X.fillStyle='rgba(0,0,0,.3)';X.beginPath();for(let q=0;q<n;q++){const a=q/n*Math.PI*2,rr=q%2?r*0.48:r*0.62;X[q?'lineTo':'moveTo'](Math.cos(a)*rr+5,Math.sin(a)*rr*0.85+8);}X.closePath();X.fill();
@@ -1622,62 +1858,91 @@ function drawFortress(I){const r=I.r;grass(SHAPE[I.k],r,'#b8bcc4','#6a707c');
   X.fillStyle='#1a1a1a';for(let q=0;q<n;q+=2){const a=q/n*Math.PI*2;X.beginPath();X.arc(Math.cos(a)*r*0.6,Math.sin(a)*r*0.51,2.5,0,7);X.fill();}
   hut3d(0,6,26,16,'#2f5a9a','#e8ecf2');pole(-10,-14,'#3aa0e8',22);pole(12,-12,'#ffffff',18);}
 function drawHomeBody(){
-  const sh=HSHAPE;islandGround(sh,HOME.r);grass(sh,HOME.r,'#c8b890','#8a7a58');
-  X.fillStyle='rgba(255,255,255,.12)';X.beginPath();X.ellipse(0,0,30,20,0,0,7);X.fill();
-  for(const d of DOCKS){const ax=d.x-HOME.x,ay=d.y-HOME.y;X.save();X.rotate(Math.atan2(ay,ax));X.fillStyle='rgba(0,0,0,.25)';X.fillRect(HOME.r*0.62+3,-2,62,10);
-    X.fillStyle='#b8834a';X.fillRect(HOME.r*0.62,-4,62,8);X.lineWidth=1.4;X.strokeStyle=OUTL;X.strokeRect(HOME.r*0.62,-4,62,8);X.fillStyle='#6a4422';for(let q=0;q<4;q++){X.beginPath();X.arc(HOME.r*0.62+12+q*16,-5,2,0,7);X.arc(HOME.r*0.62+12+q*16,5,2,0,7);X.fill();}X.restore();}
-  const built=BUILDINGS.filter(b=>S.port[b.id].built).length,R=rng(77),list=[];
-  for(let k=0;k<4+built*2;k++){const a=R()*Math.PI*2,d=R()*36+10;list.push({x:Math.cos(a)*d,y:Math.sin(a)*d*0.75,w:9,h:6,roof:['#d9643a','#c43a3a','#3a8ac4','#c49a3a'][Math.floor(R()*4)],kind:'shack'});}
-  list.push({x:-36,y:-24,w:24,h:12,roof:'#7a5a3a',kind:'warehouse'});
-  for(const b of BUILDINGS)if(S.port[b.id].built)list.push({x:b.pos[0],y:b.pos[1],w:b.id==='ropewalk'?26:16,h:10,roof:b.roof,kind:b.id});
+  const sh=HSHAPE,r=HOME.r,T=portTier();islandGround(sh,r,BIOME.tropic);grass(sh,r,'#9ae25a','#3f9a34');
+  X.fillStyle='#d8c8a0';X.beginPath();X.ellipse(0,0,r*0.5,r*0.36,0,0,7);X.fill();X.lineWidth=1.6;X.strokeStyle='rgba(90,70,40,.5)';X.stroke();X.strokeStyle=OUTL;
+  X.fillStyle='rgba(255,255,255,.2)';X.beginPath();X.ellipse(0,0,r*0.22,r*0.14,0,0,7);X.fill();
+  for(const d of DOCKS){const ax=d.x-HOME.x,ay=d.y-HOME.y;X.save();X.rotate(Math.atan2(ay,ax));X.fillStyle='rgba(0,0,0,.25)';X.fillRect(r*0.7+3,-2,80,12);
+    X.fillStyle='#b8834a';X.fillRect(r*0.7,-5,80,10);X.lineWidth=1.4;X.strokeRect(r*0.7,-5,80,10);X.fillStyle='#6a4422';for(let q=0;q<5;q++){X.beginPath();X.arc(r*0.7+12+q*16,-6,2.2,0,7);X.arc(r*0.7+12+q*16,6,2.2,0,7);X.fill();}X.restore();}
+  for(const H of HUBS)if(S.isl[H.k].owned){const R=ROUTES[H.k];X.save();X.rotate(Math.atan2(R.uy,R.ux));X.fillStyle='#8a6a4a';X.fillRect(r*0.85,-7,36,14);X.strokeRect(r*0.85,-7,36,14);X.restore();}
+  const R=rng(77),list=[];
+  for(let k=0;k<8+T*6;k++){const a=R()*Math.PI*2,d=r*(0.2+R()*0.5);list.push({x:Math.cos(a)*d,y:Math.sin(a)*d*0.72,w:10,h:7,roof:['#d9643a','#c43a3a','#3a8ac4','#c49a3a','#3fc46c'][Math.floor(R()*5)],kind:'shack'});}
+  list.push({x:-54,y:-36,w:32,h:16,roof:'#7a5a3a',kind:'warehouse'});
+  for(const b of BUILDINGS)if(S.port[b.id].built)list.push({x:b.pos[0],y:b.pos[1],w:b.id==='ropewalk'?32:20,h:12,roof:b.roof,kind:b.id});
+  if(T>=3)list.push({x:0,y:-18,kind:'castle'});
+  if(T>=4)list.push({x:-20,y:20,kind:'statue'});
   list.sort((p,q)=>p.y-q.y);
+  if(T>=2){X.lineWidth=2;X.strokeStyle=OUTL;X.fillStyle='#c8c4bc';for(let q=0;q<14;q++){const a=Math.PI*0.95+q/13*Math.PI*1.1,x=Math.cos(a)*r*0.72,y=Math.sin(a)*r*0.54;X.fillRect(x-6,y-9,12,11);X.strokeRect(x-6,y-9,12,11);if(q%4===0){X.fillStyle='#a8a49c';X.fillRect(x-8,y-15,16,8);X.strokeRect(x-8,y-15,16,8);X.fillStyle='#c8c4bc';}}}
   for(const o of list){
-    if(o.kind==='fort'){X.fillStyle='rgba(0,0,0,.25)';X.fillRect(o.x-20,o.y+2,44,8);const g=X.createLinearGradient(0,o.y-14,0,o.y+6);g.addColorStop(0,'#e0e4ea');g.addColorStop(1,'#8a909a');X.fillStyle=g;X.lineWidth=1.4;X.strokeStyle=OUTL;X.fillRect(o.x-22,o.y-10,44,16);X.strokeRect(o.x-22,o.y-10,44,16);
-      for(let q=-2;q<=2;q++){X.fillRect(o.x+q*9-3,o.y-15,6,5);X.strokeRect(o.x+q*9-3,o.y-15,6,5);}X.fillStyle='#1a1a1a';X.fillRect(o.x-16,o.y+2,6,3);X.fillRect(o.x+10,o.y+2,6,3);pole(o.x,o.y-14,'#1a1a1a',14);continue;}
-    if(o.kind==='shipyard'){X.strokeStyle='#8a5a2a';X.lineWidth=1.6;for(let q=0;q<6;q++){X.beginPath();X.arc(o.x,o.y-2,11-q*0.6,0.15+q*0.04,Math.PI-0.15);X.stroke();}X.strokeStyle=OUTL;X.fillStyle='#b8834a';X.fillRect(o.x-14,o.y+8,28,3);X.strokeRect(o.x-14,o.y+8,28,3);continue;}
+    if(o.kind==='fort'){X.fillStyle='rgba(0,0,0,.25)';X.fillRect(o.x-26,o.y+3,56,10);const g=X.createLinearGradient(0,o.y-16,0,o.y+8);g.addColorStop(0,'#e0e4ea');g.addColorStop(1,'#8a909a');X.fillStyle=g;X.lineWidth=1.4;X.strokeStyle=OUTL;X.fillRect(o.x-28,o.y-12,56,20);X.strokeRect(o.x-28,o.y-12,56,20);
+      for(let q=-3;q<=3;q++){X.fillRect(o.x+q*8-3,o.y-17,6,5);X.strokeRect(o.x+q*8-3,o.y-17,6,5);}X.fillStyle='#1a1a1a';X.fillRect(o.x-20,o.y+3,7,4);X.fillRect(o.x+13,o.y+3,7,4);pole(o.x,o.y-16,'#1a1a1a',16);continue;}
+    if(o.kind==='shipyard'){X.strokeStyle='#8a5a2a';X.lineWidth=2;for(let q=0;q<6;q++){X.beginPath();X.arc(o.x,o.y-2,15-q*0.8,0.15+q*0.04,Math.PI-0.15);X.stroke();}X.strokeStyle=OUTL;X.fillStyle='#b8834a';X.fillRect(o.x-18,o.y+10,36,4);X.strokeRect(o.x-18,o.y+10,36,4);continue;}
+    if(o.kind==='castle'){X.fillStyle='rgba(0,0,0,.3)';X.fillRect(o.x-24,o.y+2,54,10);const g=X.createLinearGradient(0,o.y-40,0,o.y);g.addColorStop(0,'#e8e4dc');g.addColorStop(1,'#9a968e');X.fillStyle=g;X.lineWidth=1.6;X.strokeStyle=OUTL;
+      X.fillRect(o.x-22,o.y-26,44,28);X.strokeRect(o.x-22,o.y-26,44,28);for(const tx of[-22,14]){X.fillRect(o.x+tx,o.y-40,10,42);X.strokeRect(o.x+tx,o.y-40,10,42);X.fillStyle='#3a3a4a';X.beginPath();X.moveTo(o.x+tx-2,o.y-40);X.lineTo(o.x+tx+5,o.y-50);X.lineTo(o.x+tx+12,o.y-40);X.closePath();X.fill();X.stroke();X.fillStyle=g;}
+      X.fillStyle='#3a2a1a';X.beginPath();X.moveTo(o.x-6,o.y+2);X.lineTo(o.x-6,o.y-8);X.quadraticCurveTo(o.x,o.y-14,o.x+6,o.y-8);X.lineTo(o.x+6,o.y+2);X.fill();pole(o.x,o.y-26,'#1a1a1a',26);continue;}
+    if(o.kind==='statue'){X.fillStyle='#8a8070';X.fillRect(o.x-7,o.y-6,14,8);X.strokeRect(o.x-7,o.y-6,14,8);const g=X.createLinearGradient(o.x-4,0,o.x+4,0);g.addColorStop(0,'#fff0a0');g.addColorStop(1,'#c8901a');X.fillStyle=g;X.beginPath();X.moveTo(o.x-3,o.y-6);X.lineTo(o.x-3,o.y-20);X.arc(o.x,o.y-22,3,Math.PI,0);X.lineTo(o.x+3,o.y-6);X.closePath();X.fill();X.stroke();X.strokeStyle='#c8901a';X.lineWidth=2;X.beginPath();X.moveTo(o.x+3,o.y-16);X.lineTo(o.x+10,o.y-24);X.stroke();X.strokeStyle=OUTL;X.lineWidth=1.4;continue;}
     hut3d(o.x,o.y,o.w,o.h,o.roof,'#f0d8a8',o.kind==='tavern'?'#e5493a':o.kind==='counting'?'#ffcf4d':null);
   }
-  pole(-4,-8,'#1a1a1a',22);
+  if(T>=1)tower(r*0.78,-r*0.18,T>=3?60:44,true);
+  pole(-6,-12,'#1a1a1a',30);
 }
 
 /* =================== FOG OF WAR =================== */
 const FOG_S=0.1,fogC=document.createElement('canvas');fogC.width=fogC.height=WORLD*FOG_S;
 function buildFog(){const x=fogC.getContext('2d'),n=fogC.width;x.globalCompositeOperation='source-over';x.clearRect(0,0,n,n);
   x.fillStyle='#d6e4ef';x.fillRect(0,0,n,n);const R=rng(7);
-  for(let i=0;i<320;i++){const px=R()*n,py=R()*n,r=5+R()*16,g=x.createRadialGradient(px,py,0,px,py,r);g.addColorStop(0,R()<.5?'rgba(255,255,255,.7)':'rgba(170,195,215,.5)');g.addColorStop(1,'rgba(255,255,255,0)');x.fillStyle=g;x.fillRect(px-r,py-r,r*2,r*2);}
-  x.globalCompositeOperation='destination-out';const Rr=chartR()*FOG_S;
-  for(const s of chartSources()){const g=x.createRadialGradient(s.x*FOG_S,s.y*FOG_S,Rr*0.72,s.x*FOG_S,s.y*FOG_S,Rr*1.1);g.addColorStop(0,'rgba(0,0,0,1)');g.addColorStop(1,'rgba(0,0,0,0)');x.fillStyle=g;x.beginPath();x.arc(s.x*FOG_S,s.y*FOG_S,Rr*1.1,0,7);x.fill();}
+  for(let i=0;i<700;i++){const px=R()*n,py=R()*n,r=5+R()*18,g=x.createRadialGradient(px,py,0,px,py,r);g.addColorStop(0,R()<.5?'rgba(255,255,255,.7)':'rgba(170,195,215,.5)');g.addColorStop(1,'rgba(255,255,255,0)');x.fillStyle=g;x.fillRect(px-r,py-r,r*2,r*2);}
+  x.globalCompositeOperation='destination-out';
+  const hole=(cx,cy,r,inner)=>{const g=x.createRadialGradient(cx*FOG_S,cy*FOG_S,r*FOG_S*inner,cx*FOG_S,cy*FOG_S,r*FOG_S*1.1);g.addColorStop(0,'rgba(0,0,0,1)');g.addColorStop(1,'rgba(0,0,0,0)');x.fillStyle=g;x.beginPath();x.arc(cx*FOG_S,cy*FOG_S,r*FOG_S*1.1,0,7);x.fill();};
+  for(const s of chartSources())hole(s.x,s.y,s.r,0.72);
+  for(const I of ISL)if(I.type==='port'||I.type==='navy')hole(I.x,I.y,I.r+170,0.55);
   x.globalCompositeOperation='source-over';fogDirty=false;}
 
 /* =================== SHIPS & EFFECTS =================== */
 const shipScale=()=>clamp(0.8/SC,1,2.4);
 function hullPath(len,wid){X.beginPath();X.moveTo(len/2,0);X.bezierCurveTo(len*0.38,-wid*0.55,-len*0.2,-wid*0.55,-len/2,-wid*0.38);X.lineTo(-len/2,wid*0.38);X.bezierCurveTo(-len*0.2,wid*0.55,len*0.38,wid*0.55,len/2,0);X.closePath();}
+const BOAT_STYLE=[
+  {style:'row',  len:18,wid:8, hull:'#a8683a',deck:'#e8b878'},
+  {style:'sloop',len:30,wid:11,hull:'#2f7ab8',deck:'#f0dcb0',trim:'#ffffff',sail:['#ffffff','#d0dce8']},
+  {style:'brig', len:44,wid:15,hull:'#b83a2a',deck:'#f0c890',trim:'#ffcf4d',sail:['#fff8e8','#e0d0b0'],masts:2,flag:'#1a1a1a'},
+];
+const GALLEON={style:'galleon',len:66,wid:23,hull:'#5a3a8a',deck:'#e8c890',trim:'#ffcf4d',sail:['#fff8e0','#e8d8a8'],masts:3,flag:'#1a1a1a'};
+function squareSail(mx,sw,bil,o,m){const sg=X.createLinearGradient(mx-4,0,mx+bil+2,0);sg.addColorStop(0,o.sail[1]);sg.addColorStop(1,o.sail[0]);X.fillStyle=sg;
+  X.beginPath();X.moveTo(mx-2,-sw/2);X.quadraticCurveTo(mx+bil*2,0,mx-2,sw/2);X.lineTo(mx-4,sw/2-1);X.quadraticCurveTo(mx+bil,0,mx-4,-sw/2+1);X.closePath();X.fill();X.stroke();
+  if(o.ghost){X.strokeStyle='rgba(20,40,30,.6)';X.beginPath();X.moveTo(mx,-sw*0.2);X.lineTo(mx+bil,-sw*0.05);X.moveTo(mx,sw*0.25);X.lineTo(mx+bil*1.2,sw*0.1);X.stroke();X.strokeStyle=OUTL;}
+  if(o.stripe){X.strokeStyle=o.stripe;X.lineWidth=2;X.beginPath();X.moveTo(mx,-sw*0.3);X.quadraticCurveTo(mx+bil*1.6,0,mx,sw*0.3);X.stroke();X.strokeStyle=OUTL;X.lineWidth=1.5;}
+  if(o.skull&&m===0){X.fillStyle='#fff3da';X.beginPath();X.arc(mx+bil*0.8,0,o.len>50?3.2:2.6,0,7);X.fill();}}
 function ship(x,y,a,o){
   X.save();X.translate(x,y);const E=shipScale();X.scale(E,E);X.globalAlpha=o.alpha??1;X.lineJoin='round';
-  X.save();X.rotate(a);X.fillStyle='rgba(5,30,60,.32)';X.translate(3,6);hullPath(o.len*1.02,o.wid*1.1);X.fill();X.restore();
-  if(o.moving&&SC>0.3){X.save();X.rotate(a);X.strokeStyle='rgba(255,255,255,.55)';X.lineWidth=2;X.beginPath();X.moveTo(-o.len*0.45,-o.wid*0.3);X.quadraticCurveTo(-o.len*0.9,-o.wid*0.6,-o.len*1.3,-o.wid*1.1);
+  if(o.ghost){const g=X.createRadialGradient(0,0,4,0,0,o.len*0.9);g.addColorStop(0,'rgba(120,255,190,.45)');g.addColorStop(1,'rgba(120,255,190,0)');X.fillStyle=g;X.beginPath();X.arc(0,0,o.len*0.9,0,7);X.fill();}
+  else{X.save();X.rotate(a);X.fillStyle='rgba(5,30,60,.32)';X.translate(3,6);hullPath(o.len*1.02,o.wid*1.1);X.fill();X.restore();}
+  if(o.moving&&SC>0.25&&!o.ghost){X.save();X.rotate(a);X.strokeStyle='rgba(255,255,255,.55)';X.lineWidth=o.len>50?2.6:2;X.beginPath();X.moveTo(-o.len*0.45,-o.wid*0.3);X.quadraticCurveTo(-o.len*0.9,-o.wid*0.6,-o.len*1.3,-o.wid*1.1);
     X.moveTo(-o.len*0.45,o.wid*0.3);X.quadraticCurveTo(-o.len*0.9,o.wid*0.6,-o.len*1.3,o.wid*1.1);X.stroke();X.restore();}
-  X.rotate(a+(o.tilt||0));X.lineWidth=1.5;X.strokeStyle=OUTL;
+  X.rotate(a+(o.tilt||0));X.lineWidth=1.5;X.strokeStyle=o.ghost?'#1a4a3a':OUTL;
   const hg=X.createLinearGradient(0,-o.wid/2,0,o.wid/2);hg.addColorStop(0,lighten(o.hull,0.35));hg.addColorStop(1,o.hull);X.fillStyle=hg;hullPath(o.len,o.wid);X.fill();X.stroke();
   X.fillStyle=o.deck||'#d9a868';hullPath(o.len*0.8,o.wid*0.68);X.fill();
-  if(o.trim){X.strokeStyle=o.trim;X.lineWidth=1.4;hullPath(o.len*0.9,o.wid*0.86);X.stroke();X.strokeStyle=OUTL;X.lineWidth=1.5;}
-  if(o.oars){const sw=Math.sin(o.t*8)*3;X.strokeStyle='#f0e0b0';X.lineWidth=1.6;X.beginPath();X.moveTo(-1,-o.wid*0.4);X.lineTo(sw-1,-o.wid*1.35);X.moveTo(-1,o.wid*0.4);X.lineTo(sw-1,o.wid*1.35);X.stroke();X.strokeStyle=OUTL;X.lineWidth=1.5;
+  if(o.trim){X.strokeStyle=o.trim;X.lineWidth=o.len>50?2:1.4;hullPath(o.len*0.9,o.wid*0.86);X.stroke();X.strokeStyle=OUTL;X.lineWidth=1.5;}
+  if(o.style==='galleon'||o.castle){const cx=-o.len*0.36;X.fillStyle=lighten(o.hull,0.15);X.fillRect(cx-o.len*0.1,-o.wid*0.32,o.len*0.16,o.wid*0.64);X.strokeRect(cx-o.len*0.1,-o.wid*0.32,o.len*0.16,o.wid*0.64);
+    X.fillStyle='#ffd86a';for(const yy of[-0.18,0,0.18])X.fillRect(cx-o.len*0.1-1.5,o.wid*yy-1.2,2.5,2.4);}
+  if(o.style==='row'){const sw=Math.sin(o.t*8)*3;X.strokeStyle='#f0e0b0';X.lineWidth=1.6;X.beginPath();X.moveTo(-1,-o.wid*0.4);X.lineTo(sw-1,-o.wid*1.35);X.moveTo(-1,o.wid*0.4);X.lineTo(sw-1,o.wid*1.35);X.stroke();X.strokeStyle=OUTL;X.lineWidth=1.5;
     for(const px of[-o.len*0.15,o.len*0.12]){X.fillStyle='#e8b088';X.beginPath();X.arc(px,0,2.6,0,7);X.fill();X.stroke();}}
-  if(o.load){X.fillStyle=o.load;X.fillRect(-o.len*0.34,-3,6,6);X.strokeRect(-o.len*0.34,-3,6,6);}
-  const ms=o.masts||0;
-  for(let m=0;m<ms;m++){const mx=o.len*(ms===1?0.04:(m===0?0.2:-0.14)),sw=o.wid*1.45*(1+0.05*Math.sin(o.t*2+m)),bil=3.5+Math.sin(o.t*2+m)*0.8;
-    const sg=X.createLinearGradient(mx-4,0,mx+bil+2,0);sg.addColorStop(0,o.sail[1]);sg.addColorStop(1,o.sail[0]);X.fillStyle=sg;
-    X.beginPath();X.moveTo(mx-2,-sw/2);X.quadraticCurveTo(mx+bil*2,0,mx-2,sw/2);X.lineTo(mx-4,sw/2-1);X.quadraticCurveTo(mx+bil,0,mx-4,-sw/2+1);X.closePath();X.fill();X.stroke();
-    if(o.stripe){X.strokeStyle=o.stripe;X.lineWidth=2;X.beginPath();X.moveTo(mx,-sw*0.3);X.quadraticCurveTo(mx+bil*1.6,0,mx,sw*0.3);X.stroke();X.strokeStyle=OUTL;X.lineWidth=1.5;}
-    if(o.skull&&m===0){X.fillStyle='#fff3da';X.beginPath();X.arc(mx+bil*0.8,0,2.6,0,7);X.fill();}
+  if(o.load){X.fillStyle=o.load;const cs=o.len>50?8:6;for(let q=0;q<(o.len>50?3:1);q++){X.fillRect(-o.len*0.18+q*cs*1.2-cs,-cs/2,cs,cs);X.strokeRect(-o.len*0.18+q*cs*1.2-cs,-cs/2,cs,cs);}}
+  if(o.style==='sloop'){const side=Math.sin(wind.a-a)>0?1:-1,mx=o.len*0.18,bil=Math.sin(o.t*2)*1.5;
+    X.fillStyle='rgba(5,30,60,.15)';X.beginPath();X.moveTo(mx+3,4);X.lineTo(-o.len*0.38+3,side*o.wid*0.8+4);X.lineTo(-o.len*0.38+3,4);X.fill();
+    const sg=X.createLinearGradient(0,0,0,side*o.wid);sg.addColorStop(0,o.sail[0]);sg.addColorStop(1,o.sail[1]);X.fillStyle=sg;
+    X.beginPath();X.moveTo(mx,0);X.quadraticCurveTo(-o.len*0.05,side*(o.wid*0.9+bil),-o.len*0.4,side*o.wid*0.75);X.lineTo(-o.len*0.38,side*o.wid*0.15);X.closePath();X.fill();X.stroke();
+    X.fillStyle=o.sail[0];X.beginPath();X.moveTo(o.len*0.48,0);X.lineTo(mx+2,0);X.lineTo(mx+2,side*o.wid*0.45);X.closePath();X.fill();X.stroke();
     X.fillStyle='#7a4a22';X.beginPath();X.arc(mx,0,2.2,0,7);X.fill();X.stroke();}
-  if(o.flag){const fl=Math.sin(o.t*6)*1.5;X.fillStyle=o.flag;X.beginPath();X.moveTo(-o.len/2,-1);X.lineTo(-o.len/2-8,-2+fl);X.lineTo(-o.len/2-7,3+fl);X.lineTo(-o.len/2,2);X.closePath();X.fill();X.stroke();}
+  else{const ms=o.masts||0;
+    for(let m=0;m<ms;m++){const mx=ms===1?o.len*0.04:ms===2?(m===0?o.len*0.2:-o.len*0.14):[o.len*0.26,o.len*0.02,-o.len*0.22][m],sw=o.wid*(ms===3&&m===1?1.65:1.45)*(1+0.05*Math.sin(o.t*2+m)),bil=(o.len>50?5:3.5)+Math.sin(o.t*2+m)*0.8;
+      squareSail(mx,sw,bil,o,m);X.fillStyle='#7a4a22';X.beginPath();X.arc(mx,0,o.len>50?2.8:2.2,0,7);X.fill();X.stroke();}
+    if(ms>=2){X.fillStyle=o.sail[0];X.beginPath();X.moveTo(o.len*0.52,0);X.lineTo(o.len*0.3,-o.wid*0.15);X.lineTo(o.len*0.3,o.wid*0.4);X.closePath();X.fill();X.stroke();}}
+  if(o.flag){const fl=Math.sin(o.t*6)*1.5,fz=o.len>50?1.4:1;X.fillStyle=o.flag;X.beginPath();X.moveTo(-o.len/2,-1);X.lineTo(-o.len/2-8*fz,-2+fl);X.lineTo(-o.len/2-7*fz,3*fz+fl);X.lineTo(-o.len/2,2);X.closePath();X.fill();X.stroke();}
   X.restore();
 }
 function bubble(x,y,col,txt,t){const b=Math.sin(t*4)*2,r=9/SC*Math.min(1,SC*1.4);X.fillStyle='rgba(0,0,0,.25)';X.beginPath();X.arc(x+1.5,y+b+2,r,0,7);X.fill();X.fillStyle=col;X.beginPath();X.arc(x,y+b,r,0,7);X.fill();X.lineWidth=2/SC;X.strokeStyle=OUTL;X.stroke();
   X.fillStyle='#fff';X.font=`800 ${r*1.35}px "Barlow Semi Condensed",sans-serif`;X.textAlign='center';X.textBaseline='middle';X.fillText(txt,x,y+b+0.5);X.textBaseline='alphabetic';}
 let lights=[],clouds=[],gulls=[];
-(function(){const R=rng(9);clouds=Array.from({length:16},()=>({x:R()*WORLD,y:R()*WORLD,s:0.9+R()*1.1}));gulls=Array.from({length:5},()=>({a:R()*6,r:120+R()*140,sp:0.25+R()*0.2,ph:R()*6,cx:HOME.x+(R()-.5)*240,cy:HOME.y+(R()-.5)*240}));})();
+(function(){const R=rng(9);clouds=Array.from({length:40},()=>({x:R()*WORLD,y:R()*WORLD,s:0.9+R()*1.3}));gulls=Array.from({length:7},()=>({a:R()*6,r:200+R()*180,sp:0.2+R()*0.2,ph:R()*6,cx:HOME.x+(R()-.5)*300,cy:HOME.y+(R()-.5)*300}));})();
 function lightLevels(){const p=(S.time%360)/360,night=p>0.62?Math.max(0,Math.sin((p-0.62)/0.38*Math.PI)):0,dusk=Math.exp(-Math.pow((p-0.6)/0.05,2))+Math.exp(-Math.pow((p-0.99)/0.04,2))*0.7;return{night:night*0.42,dusk:Math.min(1,dusk)*0.2};}
 function drawSea(t){
   const g=X.createLinearGradient(0,0,0,H);g.addColorStop(0,'#1678b8');g.addColorStop(0.55,'#0f5f9c');g.addColorStop(1,'#0b4a80');X.fillStyle=g;X.fillRect(0,0,W,H);
@@ -1693,7 +1958,7 @@ function drawSea(t){
 }
 function label(I,txt,col,t){X.textAlign='center';X.font=`${15/SC}px "Pirata One",Georgia,serif`;X.lineWidth=4/SC;X.strokeStyle='rgba(10,30,50,.85)';const ly=I.y+I.r+10+12/SC;X.strokeText(txt,I.x,ly);X.fillStyle=col;X.fillText(txt,I.x,ly);}
 function drawIslands(t,night){
-  const showLabels=SC>0.26;
+  const showLabels=SC>0.24;
   for(const I of ISL){if(!onScreen(I.x,I.y,I.r*1.8))continue;const sp=getSprite(I.k),s=S.isl[I.k];
     X.drawImage(sp.c,I.x-sp.R,I.y-sp.R,sp.R*2,sp.R*2);
     if(SC>0.22){X.save();X.translate(I.x,I.y);X.setLineDash([7,9]);X.lineDashOffset=-t*6;X.strokeStyle='rgba(255,255,255,.7)';X.lineWidth=2.4;X.stroke(SHAPE[I.k].foam);X.restore();}
@@ -1701,26 +1966,41 @@ function drawIslands(t,night){
     if(s.owned&&I.type==='res'){const R=ROUTES[I.k],dx=-R.ux,dy=-R.uy,n=Math.min(6,Math.ceil(s.stock/cap()*6)),cx=I.x+dx*I.r*0.62+dy*8,cy=I.y+dy*I.r*0.62-dx*8;
       X.lineWidth=1.2;X.strokeStyle=OUTL;for(let k=0;k<n;k++){const ox=cx+(k%3)*6-6,oy=cy-Math.floor(k/3)*5;X.fillStyle=GOOD[I.good].color;X.fillRect(ox,oy,5.5,5.5);X.strokeRect(ox,oy,5.5,5.5);}
       if(s.stock>=cap())bubble(I.x,I.y-I.r-14,'#e5493a','!',t);}
+    if(s.owned&&I.type==='port'){const st=s.hstock,goods=Object.keys(st).filter(g=>st[g]>=1).slice(0,6);X.lineWidth=1.2;X.strokeStyle=OUTL;
+      goods.forEach((g,q)=>{const n=Math.min(3,Math.ceil(st[g]/cap()*3));for(let z=0;z<n;z++){const ox=I.x-20+q*8,oy=I.y+I.r*0.55-z*6;X.fillStyle=GOOD[g].color;X.fillRect(ox,oy,7,6);X.strokeRect(ox,oy,7,6);}});
+      if(Object.values(st).some(q=>q>=cap()-1))bubble(I.x,I.y-I.r-20,'#e5493a','!',t);}
     if(I.type==='biz'&&s.owned&&I.biz==='light'&&night>0.05){const lx=I.x+I.r*0.35,ly=I.y+I.r*0.2-40,a=t*1.2;X.save();X.globalCompositeOperation='lighter';X.fillStyle=`rgba(255,230,140,${night*0.8})`;
-      X.beginPath();X.moveTo(lx,ly);X.arc(lx,ly,260,a-0.12,a+0.12);X.closePath();X.fill();X.restore();}
-    const claimable=!s.owned&&I.type!=='navy'&&!(I.type==='port'&&s.charter);
-    if(claimable&&S.gold>=I.cost){X.strokeStyle=`rgba(255,216,106,${0.5+0.4*Math.sin(t*4)})`;X.lineWidth=4/SC;X.beginPath();X.arc(I.x,I.y,I.r*1.25,0,7);X.stroke();}
-    if(showLabels||s.owned||I.type==='port'){const txt=claimable?`${I.name} · ${fmt(I.cost)}`:I.name;label(I,txt,s.owned||s.charter?'#fff3da':claimable&&S.gold>=I.cost?'#ffe08a':'#d8e4ee',t);}
-    if(night>0.05&&(s.owned||I.type==='port'||I.type==='navy'))lights.push([I.x,I.y,I.type==='port'?90:30]);
+      X.beginPath();X.moveTo(lx,ly);X.arc(lx,ly,300,a-0.12,a+0.12);X.closePath();X.fill();X.restore();}
+    const can=claimable(I);
+    if(can&&S.gold>=I.cost){X.strokeStyle=`rgba(255,216,106,${0.5+0.4*Math.sin(t*4)})`;X.lineWidth=4/SC;X.beginPath();X.arc(I.x,I.y,I.r*1.25,0,7);X.stroke();}
+    const big=I.type==='port'||I.type==='navy';
+    if(showLabels||big||(s.owned&&SC>0.17)){const txt=can?`${I.name} · ${fmt(I.cost)}`:I.name;
+      X.textAlign='center';X.font=`${(big?19:15)/SC}px "Pirata One",Georgia,serif`;X.lineWidth=4/SC;X.strokeStyle='rgba(10,30,50,.85)';const ly=I.y+I.r+10+12/SC;X.strokeText(txt,I.x,ly);
+      X.fillStyle=s.owned?'#fff3da':can&&S.gold>=I.cost?'#ffe08a':!regionOpen(I.reg)&&I.type!=='port'?'#9fb0c0':'#d8e4ee';X.fillText(txt,I.x,ly);}
+    if(night>0.05&&(s.owned||big))lights.push([I.x,I.y,big?110:30]);
   }
+  // Port Ruin: the capital
+  const T=portTier(),glow=X.createRadialGradient(HOME.x,HOME.y,HOME.r*0.9,HOME.x,HOME.y,HOME.r*1.9);glow.addColorStop(0,`rgba(255,216,106,${0.25+0.08*Math.sin(t*1.5)})`);glow.addColorStop(1,'rgba(255,216,106,0)');
+  X.fillStyle=glow;X.beginPath();X.arc(HOME.x,HOME.y,HOME.r*1.9,0,7);X.fill();
   const hs=getHome();X.drawImage(hs.c,HOME.x-hs.R,HOME.y-hs.R,hs.R*2,hs.R*2);
   X.save();X.translate(HOME.x,HOME.y);X.setLineDash([7,9]);X.lineDashOffset=-t*6;X.strokeStyle='rgba(255,255,255,.7)';X.lineWidth=2.4;X.stroke(HSHAPE.foam);X.restore();
-  for(const b of BUILDINGS){const P=S.port[b.id];if(P.built&&P.on&&P.active&&Math.random()<0.07)puff(HOME.x+b.pos[0]+5,HOME.y+b.pos[1]-20,'smoke',1,b.id==='forge'?'dark':undefined);}
-  label(HOME,HOME.name,'#ffe08a',t);
-  if(night>0.05)lights.push([HOME.x,HOME.y,90]);
+  for(const b of BUILDINGS){const P=S.port[b.id];if(P.built&&P.on&&P.active&&Math.random()<0.07)puff(HOME.x+b.pos[0]+5,HOME.y+b.pos[1]-24,'smoke',1,b.id==='forge'?'dark':undefined);}
+  X.textAlign='center';X.font=`${24/SC}px "Pirata One",Georgia,serif`;X.lineWidth=5/SC;X.strokeStyle='rgba(40,20,0,.9)';const hy=HOME.y+HOME.r+20+16/SC;X.strokeText('Port Ruin',HOME.x,hy);X.fillStyle='#ffd86a';X.fillText('Port Ruin',HOME.x,hy);
+  X.font=`800 ${12/SC}px "Barlow Semi Condensed",sans-serif`;X.lineWidth=3/SC;X.strokeText(PORT_TIERS[T].toUpperCase(),HOME.x,hy+15/SC);X.fillStyle='#fff3da';X.fillText(PORT_TIERS[T].toUpperCase(),HOME.x,hy+15/SC);
+  if(night>0.05)lights.push([HOME.x,HOME.y,150]);
+  if(SC<0.36){X.textAlign='center';for(let ri=1;ri<REGIONS.length;ri++){const R=REGIONS[ri];if(!onScreen(R.x,R.y,600))continue;X.font=`${30/SC}px "Pirata One",Georgia,serif`;X.lineWidth=6/SC;X.strokeStyle='rgba(10,30,50,.7)';
+    const y=R.y-560;X.strokeText(R.name,R.x,y);X.fillStyle=`rgba(${R.tint},.95)`;X.fillText(R.name,R.x,y);}}
 }
 function drawEntities(t,night){
-  for(const k of ownedRes()){const s=S.isl[k],hl=s.hull,I=ISL[k],R=ROUTES[k];
+  for(const k of ownedRes()){const s=S.isl[k],I=ISL[k],R=ROUTES[k],st=BOAT_STYLE[s.hull];
     if(!onScreen((R.ax+R.bx)/2,(R.ay+R.by)/2,R.len/2+40))continue;
-    s.fleet.forEach((b,j)=>{if(b.sunk>0)return;const p=boatPos(k,b);if(!onScreen(p.x,p.y,30))return;const bob=Math.sin(t*2+j)*0.7;
-      const moving=!(b.dir===-1&&b.t<=0)&&!(b.dir===1&&b.t>=1);
-      ship(p.x,p.y+bob,p.a,{len:[20,28,36][hl],wid:[8,11,13][hl],hull:'#a8683a',deck:'#e8b878',sail:['#ffffff','#d8d0c0'],masts:hl,oars:hl===0,t:t+j,load:b.load>0?GOOD[I.good].color:null,moving,flag:hl?'#1a1a1a':null});
+    s.fleet.forEach((b,j)=>{if(b.sunk>0)return;const p=boatPos(k,b);if(!onScreen(p.x,p.y,40))return;const bob=Math.sin(t*2+j)*0.7;
+      ship(p.x,p.y+bob,p.a,{...st,t:t+j,load:b.load>0?GOOD[I.good].color:null,moving:!(b.dir===-1&&b.t<=0)&&!(b.dir===1&&b.t>=1)});
       if(night>0.05)lights.push([p.x,p.y,10]);});}
+  for(const H of HUBS){const s=S.isl[H.k];if(!s.owned)continue;
+    s.convoys.forEach((c,j)=>{if(c.sunk>0)return;const p=convoyPos(H.k,c);if(!onScreen(p.x,p.y,80))return;const ld=Object.keys(c.load||{})[0];
+      ship(p.x,p.y+Math.sin(t*1.4+j)*0.9,p.a,{...GALLEON,t:t+j*2,load:ld?GOOD[ld].color:null,moving:!(c.dir===-1&&c.t<=0)&&!(c.dir===1&&c.t>=1)});
+      if(night>0.05)lights.push([p.x,p.y,18]);});}
   for(const f of flotsam){if(!onScreen(f.x,f.y,30))continue;const bob=Math.sin(t*2.5+f.bob)*1.6,E=shipScale();X.save();X.translate(f.x,f.y+bob);X.scale(E,E);X.globalAlpha=Math.min(1,f.life/3,f.born*2);X.lineWidth=1.6;
     X.strokeStyle='rgba(255,255,255,.55)';X.beginPath();X.ellipse(0,5,12,3.5,0,0,7);X.stroke();X.strokeStyle=OUTL;
     if(f.kind==='crate'){X.rotate(0.3);const g=X.createLinearGradient(0,-7,0,7);g.addColorStop(0,'#f0b878');g.addColorStop(1,'#9a6232');X.fillStyle=g;X.fillRect(-7,-7,14,14);X.strokeRect(-7,-7,14,14);X.beginPath();X.moveTo(-7,-7);X.lineTo(7,7);X.stroke();}
@@ -1734,15 +2014,28 @@ function drawEntities(t,night){
   if(S.mapX){const M=S.mapX,E=shipScale();X.save();X.translate(M.x,M.y);X.scale(E,E);const p=1+0.15*Math.sin(t*5);X.scale(p,p);X.lineCap='round';X.strokeStyle=OUTL;X.lineWidth=6;X.beginPath();X.moveTo(-7,-7);X.lineTo(7,7);X.moveTo(7,-7);X.lineTo(-7,7);X.stroke();X.strokeStyle='#e5493a';X.lineWidth=3.5;X.stroke();
     if(M.taps){X.fillStyle='#fff';X.font='800 10px "Barlow Semi Condensed",sans-serif';X.textAlign='center';X.fillText(`${M.taps}/6`,0,-12);}X.restore();}
   for(const m of merchants){if(!onScreen(m.x,m.y,60))continue;const sinking=m.state==='sinking',bob=Math.sin(t*1.8+m.bob)*0.9;
-    ship(m.x,m.y+bob+(sinking?(2.6-m.sink)*3:0),m.a,{len:44,wid:16,hull:'#b87a42',deck:'#f0c890',sail:['#ffffff','#e0d8c8'],stripe:m.stripe,masts:2,t:t+m.bob,flag:'#3fc46c',moving:m.state==='arrive'||m.state==='leave',tilt:sinking?(2.6-m.sink)*0.35:0,alpha:sinking?m.sink/2.6:1});
+    ship(m.x,m.y+bob+(sinking?(2.6-m.sink)*3:0),m.a,{style:'brig',len:46,wid:17,hull:'#c8884a',deck:'#f0c890',trim:'#ffffff',sail:['#ffffff','#e0d8c8'],stripe:m.stripe,masts:2,t:t+m.bob,flag:'#3fc46c',moving:m.state==='arrive'||m.state==='leave',tilt:sinking?(2.6-m.sink)*0.35:0,alpha:sinking?m.sink/2.6:1});
     if(night>0.05)lights.push([m.x,m.y,12]);if(m.state==='docked')bubble(m.x,m.y-32,'#f0a92c','$',t);}
-  for(const n of navy){if(!onScreen(n.x,n.y,60))continue;const sinking=n.state==='sinking',bob=Math.sin(t*1.8+n.bob)*0.9;
-    ship(n.x,n.y+bob+(sinking?(2.6-n.sink)*3:0),n.a,{len:48,wid:17,hull:'#2f5a9a',deck:'#d8c8a8',trim:'#ffcf4d',sail:['#ffffff','#d0dcec'],masts:2,t:t+n.bob,flag:'#3aa0e8',moving:n.state!=='battle'&&!sinking,tilt:sinking?(2.6-n.sink)*0.35:0,alpha:sinking?n.sink/2.6:1});
-    if(night>0.05)lights.push([n.x,n.y,12]);if(n.state==='hunt')bubble(n.x,n.y-34,'#e5493a','!',t);}
-  const f=S.flag;if(f.built&&onScreen(f.x,f.y,60)){ship(f.x,f.y+Math.sin(t*1.6)*0.9,f.a,{len:54,wid:19,hull:'#3a3036',deck:'#8a6a4a',trim:'#e5493a',sail:['#4a4450','#15121a'],skull:true,masts:2,t,flag:'#1a1a1a',moving:['sailing','returning','limping'].includes(f.state)});
+  for(const n of foes){if(!onScreen(n.x,n.y,60))continue;const sinking=n.state==='sinking',bob=Math.sin(t*1.8+n.bob)*0.9,base={t:t+n.bob,moving:n.state!=='battle'&&!sinking,tilt:sinking?(2.6-n.sink)*0.35:0,alpha:sinking?n.sink/2.6:1};
+    if(n.kind==='navy')ship(n.x,n.y+bob,n.a,{...base,style:'brig',len:54,wid:19,hull:'#2f5a9a',deck:'#d8c8a8',trim:'#ffcf4d',sail:['#ffffff','#d0dcec'],masts:3,flag:'#3aa0e8',castle:true});
+    else if(n.kind==='rival'){const R=RIVALS.find(x=>x.id===n.rid);ship(n.x,n.y+bob,n.a,{...base,style:'brig',len:52,wid:18,hull:R.hull,deck:'#8a6a4a',trim:R.flag,sail:R.sail,masts:2,skull:true,flag:R.flag});}
+    else ship(n.x,n.y+bob+Math.sin(t*0.9+n.bob)*2,n.a,{...base,style:'brig',len:56,wid:20,hull:'#3a6a5a',deck:'#5a8a7a',sail:['#d8fff0','#6ad0a8'],masts:3,ghost:true,flag:'#7affc0',castle:true,alpha:(sinking?n.sink/2.6:1)*(0.72+0.15*Math.sin(t*2+n.bob))*(1-(n.fade||0))});
+    if(night>0.05)lights.push([n.x,n.y,n.kind==='ghost'?0:12]);
+    if(n.state==='hunt')bubble(n.x,n.y-38,n.kind==='ghost'?'#3ad08a':n.kind==='rival'?'#1a1a1a':'#e5493a',n.kind==='ghost'?'☠':'!',t);}
+  const f=S.flag;if(f.built&&onScreen(f.x,f.y,60)){ship(f.x,f.y+Math.sin(t*1.6)*0.9,f.a,{style:'brig',len:58,wid:21,hull:'#3a3036',deck:'#8a6a4a',trim:'#e5493a',sail:['#4a4450','#15121a'],skull:true,masts:3,t,flag:'#1a1a1a',castle:true,moving:['sailing','returning','limping'].includes(f.state)});
     if(f.state==='limping'&&Math.random()<0.15)puff(f.x,f.y,'smoke',1,'dark');if(night>0.05)lights.push([f.x,f.y,14]);}
   if(battle){for(const o of [f,battle.enemy]){const mx=o.kind?o.max:flagMax(),E=shipScale(),w=50*E;X.fillStyle=OUTL;X.fillRect(o.x-w/2-2,o.y-36*E-2,w+4,10);X.fillStyle=o===f?'#3fc46c':'#e5493a';X.fillRect(o.x-w/2,o.y-36*E,w*clamp(o.hp/mx,0,1),6);}}
-  if(modalState&&modalState.kind==='open'&&String(modalState.arg).startsWith('ship:')){const o=[...merchants,...navy].find(x=>x.id==modalState.arg.split(':')[1]);if(o){X.strokeStyle='#ffd86a';X.lineWidth=3/SC;X.setLineDash([6/SC,6/SC]);X.lineDashOffset=-t*20;X.beginPath();X.arc(o.x,o.y,40*shipScale(),0,7);X.stroke();X.setLineDash([]);}}
+  if(modalState&&modalState.kind==='open'&&String(modalState.arg).startsWith('ship:')){const o=[...merchants,...foes].find(x=>x.id==modalState.arg.split(':')[1]);if(o){X.strokeStyle='#ffd86a';X.lineWidth=3/SC;X.setLineDash([6/SC,6/SC]);X.lineDashOffset=-t*20;X.beginPath();X.arc(o.x,o.y,40*shipScale(),0,7);X.stroke();X.setLineDash([]);}}
+}
+const FLOES=(()=>{const R=rng(31),G=REGIONS[2],a=[];for(let q=0;q<26;q++){const ang=R()*Math.PI*2,d=300+R()*700,p={x:G.x+Math.cos(ang)*d,y:G.y+Math.sin(ang)*d,s:6+R()*12,r:R()*6};if(!ISL.some(I=>dist(p,I)<I.r+40))a.push(p);}return a;})();
+const WISPS=Array.from({length:14},(_,q)=>({a:q*0.45,r:250+(q%5)*120,sp:0.05+(q%3)*0.02}));
+function drawRegions(t){
+  for(let ri=1;ri<REGIONS.length;ri++){const R=REGIONS[ri];if(!onScreen(R.x,R.y,1200))continue;
+    const g=X.createRadialGradient(R.x,R.y,200,R.x,R.y,1150);g.addColorStop(0,`rgba(${R.tint},.22)`);g.addColorStop(1,`rgba(${R.tint},0)`);X.fillStyle=g;X.beginPath();X.arc(R.x,R.y,1150,0,7);X.fill();}
+  const F=REGIONS[2];if(onScreen(F.x,F.y,1100)){X.lineWidth=1.4;X.strokeStyle='rgba(120,160,190,.8)';for(const p of FLOES){const x=p.x+Math.sin(t*0.1+p.r)*10,y=p.y+Math.cos(t*0.08+p.r)*8;X.fillStyle='rgba(245,252,255,.95)';X.beginPath();for(let q=0;q<6;q++){const a=q/6*Math.PI*2+p.r,rr=p.s*(0.7+0.3*((q*7+p.r*3)%3)/3);X[q?'lineTo':'moveTo'](x+Math.cos(a)*rr,y+Math.sin(a)*rr*0.7);}X.closePath();X.fill();X.stroke();}}
+  const E=REGIONS[3];if(onScreen(E.x,E.y,900)){const g=X.createRadialGradient(E.x,E.y,40,E.x,E.y,560);g.addColorStop(0,`rgba(255,120,40,${0.12+0.05*Math.sin(t*1.3)})`);g.addColorStop(1,'rgba(255,120,40,0)');X.fillStyle=g;X.beginPath();X.arc(E.x,E.y,560,0,7);X.fill();
+    if(Math.random()<0.3)parts.push({x:E.x+rand(-500,500),y:E.y+rand(-500,500),vx:rand(-6,6),vy:-12,life:2,max:2,kind:'spark',color:'#ff8a3a'});}
+  const M=REGIONS[5];if(onScreen(M.x,M.y,1100)){for(const w of WISPS){const a=w.a+t*w.sp,x=M.x+Math.cos(a)*w.r,y=M.y+Math.sin(a)*w.r*0.7,g=X.createRadialGradient(x,y,10,x,y,170);g.addColorStop(0,'rgba(230,255,245,.2)');g.addColorStop(1,'rgba(230,255,245,0)');X.fillStyle=g;X.beginPath();X.arc(x,y,170,0,7);X.fill();}}
 }
 function drawParts(){
   for(const p of parts){if(!onScreen(p.x,p.y,40))continue;const a=clamp(p.life/p.max,0,1);
@@ -1769,8 +2062,10 @@ function draw(t,dt){
   X=ctx;X.setTransform(DPR,0,0,DPR,0,0);drawSea(t);
   const L=lightLevels();lights=[];
   X.setTransform(DPR*SC,0,0,DPR*SC,DPR*OX,DPR*OY);
+  drawRegions(t);
   X.setLineDash([4,8]);X.lineWidth=1.6;X.strokeStyle='rgba(255,255,255,.2)';
-  for(const k of ownedRes()){const R=ROUTES[k];X.beginPath();X.moveTo(R.ax,R.ay);X.lineTo(R.bx,R.by);X.stroke();}X.setLineDash([]);
+  for(const k of ownedRes()){const R=ROUTES[k];X.beginPath();X.moveTo(R.ax,R.ay);X.lineTo(R.bx,R.by);X.stroke();}
+  X.setLineDash([12,14]);X.lineWidth=4;X.strokeStyle='rgba(255,216,106,.35)';for(const H of HUBS)if(S.isl[H.k].owned){const R=ROUTES[H.k];X.beginPath();X.moveTo(R.ax,R.ay);X.lineTo(R.bx,R.by);X.stroke();}X.setLineDash([]);
   drawClouds(dt,true);
   drawIslands(t,L.night);
   drawEntities(t,L.night);
@@ -1803,10 +2098,10 @@ cv.addEventListener('pointerup',endPtr);cv.addEventListener('pointercancel',endP
 cv.addEventListener('wheel',e=>{e.preventDefault();const r=cv.getBoundingClientRect();zoomAt(Math.exp(-e.deltaY*0.0015),e.clientX-r.left,e.clientY-r.top);},{passive:false});
 function tapAt(sx,sy){
   applyCam();const p=toWorld(sx,sy),hit=26/SC;
-  if(battle&&dist(p,battle.enemy)<hit+12*shipScale()){tapVolley();return;}
+  if(battle&&dist(p,battle.enemy)<hit+14*shipScale()){tapVolley();return;}
   for(const f of flotsam)if(dist(p,f)<hit*1.1){collectFlotsam(f);return;}
   if(S.mapX&&dist(p,S.mapX)<hit){dig();return;}
-  for(const m of [...navy,...merchants])if(m.state!=='sinking'&&dist(p,m)<hit+16*shipScale()){openModal('open','ship:'+m.id);return;}
+  for(const m of [...foes,...merchants])if(!['sinking','fade'].includes(m.state)&&dist(p,m)<hit+18*shipScale()){openModal('open','ship:'+m.id);return;}
   if(dist(p,HOME)<HOME.r+10){openTab('port');SFX.tap();return;}
   for(const I of ISL)if(charted[I.k]&&dist(p,I)<I.r+12){openModal('open','isl:'+I.k);return;}
   if(sheet.snap===2)setSheet(1);
@@ -1859,7 +2154,7 @@ function frame(now){
   tAnim+=reduce?dt*0.2:dt;
   acc+=dt;if(acc>=1){incomeRate=incomeRate*0.8+incomeWin/acc*0.2;incomeWin=0;acc=0;}
   uiAcc+=dt;if(uiAcc>0.2){uiAcc=0;if(structKey()!==builtKey)build();else update();
-    if(modalState&&String(modalState.arg||'').startsWith('ship:')&&![...merchants,...navy].some(x=>x.id==String(modalState.arg).split(':')[1]))closeModal();}
+    if(modalState&&String(modalState.arg||'').startsWith('ship:')&&![...merchants,...foes].some(x=>x.id==String(modalState.arg).split(':')[1]))closeModal();}
   saveAcc+=dt;if(saveAcc>5){saveAcc=0;save();}
   if(fly){const k=Math.min(1,dt*4);cam.x+=(fly.x-cam.x)*k;cam.y+=(fly.y-cam.y)*k;cam.z+=(fly.z-cam.z)*k;if(Math.abs(fly.x-cam.x)<2&&Math.abs(fly.y-cam.y)<2&&Math.abs(fly.z-cam.z)<0.01)fly=null;}
   applyCam();audioTick(dt,tAnim);draw(tAnim,dt);requestAnimationFrame(frame);
