@@ -475,7 +475,14 @@ function econ(dt,live){
       if(P.prog>=R.time-1e-9){addStore(P.recipe,1);S.cnt.craft[P.recipe]=(S.cnt.craft[P.recipe]||0)+1;P.active=false;P.prog=0;}
     }
   }
-  if(S.port.counting.built)for(const id in S.auto)if(S.auto[id]){const k=Math.floor(c*(S.keep[id]||0));if(S.store[id]>k)sell(id,S.store[id]-k);}
+  if(S.port.counting.built)for(const id in S.auto)if(S.auto[id]){
+    let avail=S.store[id]-Math.floor(c*(S.keep[id]||0));if(avail<1)continue;
+    for(const m of merchants){if(m.want!==id||m.state!=='docked')continue;const q=Math.floor(Math.min(avail,m.limit-m.sold));if(q<1)continue;
+      const v=sell(id,q,m.mult);m.sold+=q;avail-=q;m.autoQ=(m.autoQ||0)+q;m.autoV=(m.autoV||0)+v;m.autoPop=(m.autoPop||0)+v;
+      if(live&&!m.autoTold){m.autoTold=true;toast(`Your clerks are selling ${GOOD[id].name} to ${m.name} at ×${m.mult}.`);SFX.coin();}}
+    if(live&&merchants.some(m=>m.want===id&&m.state==='arrive'&&m.limit-m.sold>=1))continue;
+    if(avail>=1)sell(id,avail);
+  }
   S.pearlAcc+=BON.pearl*dt/900; if(S.pearlAcc>=1){const n=Math.floor(S.pearlAcc);S.pearls+=n;S.pearlAcc-=n;}
   S.heat=Math.max(0,S.heat-dt/8);
   const fm=flagMax(); if(S.flag.built&&S.flag.state==='idle')S.flag.hp=Math.min(fm,S.flag.hp+fm*0.02*dt);
@@ -540,7 +547,9 @@ function world(dt){
   flotsam=flotsam.filter(f=>f.life>0);
   for(const m of merchants){
     if(m.state==='arrive'){if(moveTo(m,m.spot.x,m.spot.y,32,dt)){m.state='docked';m.a=-Math.PI/2+0.3;}}
-    else if(m.state==='docked'){m.timer-=dt;if(m.timer<=0)m.state='leave';}
+    else if(m.state==='docked'){m.timer-=dt;
+      if(m.autoPop>0&&(m.popT=(m.popT||0)-dt)<=0){m.popT=2;floatText(m.x,m.y-46,'+'+fmt(m.autoPop));m.autoPop=0;}
+      if(m.timer<=0||(m.autoQ&&m.limit-m.sold<1&&m.timer>8)){if(m.timer>8)m.timer=8;if(m.timer<=0){m.state='leave';if(m.autoQ)toast(`${m.name} sailed off. Your clerks sold them ${fmt(m.autoQ)} ${GOOD[m.want].name} for ${fmt(m.autoV)} gold.`);}}}
     else if(m.state==='leave'){if(moveTo(m,m.ex,m.ey,32,dt))m.gone=true;}
     else if(m.state==='sinking'){m.sink-=dt;if(m.sink<=0)m.gone=true;}
   }
@@ -1166,7 +1175,7 @@ const HANDBOOK=[
   ['Free ports','Big ports already have towns of their own. Sign a charter and they pay 30% more for their two favourite goods, send more merchant ships, and help you chart nearby waters.'],
   ['Exploring','The fog hides islands you haven\'t charted yet. Every island you own and every port you charter lets you see farther. Lookout Towers push the fog back even more.'],
   ['Port Ruin','Your home port. The Warehouse decides how much of each good you can hold. Workshops turn raw goods into planks, rum, rope and cannonballs that sell for more and build bigger things.'],
-  ['Selling','Tap Hold under your gold to see everything you own. Tap any good to sell some or all. Merchant ships pay two or three times the price for the one good they want, but only while docked. With a Counting House you can auto-sell, and Keep in stock leaves some behind so your workshops never run dry.'],
+  ['Selling','Tap Hold under your gold to see everything you own. Tap any good to sell some or all. Merchant ships pay two or three times the price for the one good they want, but only while docked. With a Counting House you can auto-sell: docked merchants who want a good get it first at their higher price, the rest goes to the fence, and Keep in stock leaves some behind so your workshops never run dry.'],
   ['Raiding and the navy','Build the Black Ruin at the Shipyard. Tap a merchant ship and choose Raid. During a fight, tap the enemy to fire extra shots. Raids raise your Wanted level (the skulls). At 2 skulls the navy sends frigates from Fort Vigil to sink your boats. Fight them, build a Harbor Fort, or lie low until the skulls fade.'],
   ['Pearls','Pearls are rare treasure. Find them in chests, whales, bounties, goals, raids and Pearl Lagoons. Spend them on Tavern boosts. You never need real money.'],
   ['Things to tap','Crates, barrels and bottles float by. Tap them for goods and gold. Bottles hold treasure maps: find the red X and tap it six times. Whales give pearls.'],
@@ -1330,7 +1339,7 @@ function V(key){
     case 'price':return fmt(price(b))+' ea';
     case 'sellq':{const r=$('sellRange'),q=r?+r.value:0;return q>0?`Sell ${fmt(q)} for ${fmt(q*price(b))}`:'Drag to choose';}
     case 'auto':return S.auto[b]?'Auto-sell is ON':'Auto-sell is off';
-    case 'keepnote':{const k=S.keep[b]||0,u=usedBy(b);return (k?`Auto-sell leaves ${fmt(Math.floor(cap()*k))} in the warehouse and sells the rest.`:'Auto-sell sells every last one.')+(u.length?` Your ${u.join(' and ')} ${u.length>1?'use':'uses'} it${k?', so it keeps working.':'. <span class="warn">Keep some in stock or it will sit idle.</span>'}`:'');}
+    case 'keepnote':{const k=S.keep[b]||0,u=usedBy(b);return 'Docked merchants who want it get first pick at their higher price, and auto-sell holds it for any buyer still sailing in. '+(k?`Auto-sell leaves ${fmt(Math.floor(cap()*k))} in the warehouse and sells the rest.`:'Auto-sell sells every last one.')+(u.length?` Your ${u.join(' and ')} ${u.length>1?'use':'uses'} it${k?', so it keeps working.':'. <span class="warn">Keep some in stock or it will sit idle.</span>'}`:'');}
     case 'fstate':return ({idle:'At anchor',sailing:'Under sail',battle:'In battle!',returning:'Coming home',limping:'Limping home'})[S.flag.state]+' · hull '+fmt(S.flag.hp)+' / '+fmt(flagMax());
     case 'fbar':return (S.flag.hp/flagMax()*100)+'%';
     case 'fcl':return 'L'+S.flag.cannon; case 'fhl':return 'L'+S.flag.hull;
