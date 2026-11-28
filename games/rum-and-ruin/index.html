@@ -443,12 +443,17 @@ function pay(c){if(!canAfford(c))return false;for(const[k,v]of Object.entries(c)
 const infMult=()=>1+0.1*S.infamy;
 const boostOn=k=>S.boost[k]>S.time;
 const evOn=id=>event&&event.id===id;
-const cap=()=>Math.floor(300*Math.pow(2.2,S.port.warehouse.lvl-1));
+let FLOWG={},FLOWH={};
+const baseCap=()=>Math.floor(300*Math.pow(2.2,S.port.warehouse.lvl-1));
+const cap=id=>id?Math.max(baseCap(),(FLOWG[id]||0)*900):baseCap();
+const islandCap=k=>Math.max(baseCap(),prod(k)*300);
+const hubCap=(k,id)=>Math.max(baseCap(),((FLOWH[k]||{})[id]||0)*900);
+function calcFlows(){FLOWG={};FLOWH={};for(const I of ISL){if(I.type!=='res'||!S.isl[I.k].owned)continue;const f=flow(I.k);FLOWG[I.good]=(FLOWG[I.good]||0)+f;if(I.reg>0){const h=hubOf(I).k;(FLOWH[h]=FLOWH[h]||{})[I.good]=((FLOWH[h]||{})[I.good]||0)+f;}}}
 const upBase=k=>Math.max(10,ISL[k].base*0.05);
-function calcBonus(){for(const k in BON)BON[k]=0;for(const I of ISL)if(I.type==='biz'&&I.biz!=='trade'&&S.isl[I.k].owned)BON[I.biz]+=S.isl[I.k].lvl;}
+function calcBonus(){for(const k in BON)BON[k]=0;for(const I of ISL)if(I.type==='biz'&&I.biz!=='trade'&&S.isl[I.k].owned)BON[I.biz]+=S.isl[I.k].lvl;calcFlows();}
 const crewMs=h=>Math.pow(2,Math.floor(h/25));
 function prod(k){const s=S.isl[k];return ISL[k].rate*s.hands*Math.pow(1.05,s.hands-1)*crewMs(s.hands)*infMult()*(boostOn('grog')?2:1);}
-function cargo(k){const s=S.isl[k];return ISL[k].rate*(2*ROUTES[k].len/18)*HULLS[s.hull].cargo*(1+0.25*(s.hold-1))*Math.pow(1.05,s.hold-1)*crewMs(s.hold)*(1+0.04*BON.wright);}
+function cargo(k){const s=S.isl[k];return ISL[k].rate*(2*ROUTES[k].len/18)*HULLS[s.hull].cargo*s.hold*Math.pow(1.05,s.hold-1)*crewMs(s.hold)*(1+0.04*BON.wright)*infMult();}
 function boatSpeed(k){return HULLS[S.isl[k].hull].speed*(boostOn('winds')?2:1)*(1+0.03*BON.light);}
 function haul(k){const s=S.isl[k];return s.fleet.length*cargo(k)/(2*ROUTES[k].len/boatSpeed(k));}
 function flow(k){return Math.min(prod(k),haul(k));}
@@ -474,13 +479,13 @@ const holdCost=(k,l)=>upBase(k)*1.3*Math.pow(1.22,l-1);
 const boatCost=k=>upBase(k)*6*Math.pow(5,S.isl[k].fleet.length-1);
 function hullCost(k){const t=S.isl[k].hull,j=Math.min(k,12);if(t===0)return{gold:upBase(k)*25,plank:30+25*j};if(t===1)return{gold:upBase(k)*300,plank:120+60*j,rope:40+15*j,ball:10+8*j};return null;}
 function bizCost(k){const L=S.isl[k].lvl,I=ISL[k];return I.biz==='trade'?upBase(k)*2*Math.pow(1.22,L-1):upBase(k)*3*Math.pow(1.6,L-1);}
-function islandIssue(k){const s=S.isl[k];if(!s.owned||ISL[k].type!=='res'||s.stock<cap()-1)return null;
+function islandIssue(k){const s=S.isl[k];if(!s.owned||ISL[k].type!=='res'||s.stock<islandCap(k)*0.98)return null;
   if(s.fleet.some(b=>b.dir===-1&&b.t<=0&&b.load>0.01))return ISL[k].reg>0?'hub':'ware';return 'boats';}
-function hubIssue(k){const s=S.isl[k];if(!s.owned||!Object.values(s.hstock||{}).some(q=>q>=cap()-1))return null;
+function hubIssue(k){const s=S.isl[k];if(!s.owned||!Object.entries(s.hstock||{}).some(([g,q])=>q>=hubCap(k,g)*0.98))return null;
   if(s.convoys.some(c=>c.dir===-1&&c.t<=0&&loadSum(c.load)>0.01))return 'ware';return 'convoy';}
 function wareBlocked(){return ISL.some(I=>(I.type==='res'&&I.reg===0&&islandIssue(I.k)==='ware')||(I.type==='port'&&hubIssue(I.k)==='ware'));}
-function wareBulk(n){let l=S.port.warehouse.lvl,g=0,pl=0,c=0;for(;c<n;c++){const L=l+c,gc=250*Math.pow(2.6,L-1),pc=L>=3?Math.ceil(30*Math.pow(L-2,1.5)):0;if(g+gc>S.gold||pl+pc>S.store.plank)break;g+=gc;pl+=pc;}return{n:c,gold:g,plank:pl};}
-function warehouseCost(){const l=S.port.warehouse.lvl;return{gold:250*Math.pow(2.6,l-1),plank:l>=3?Math.ceil(30*Math.pow(l-2,1.5)):0};}
+function wareBulk(n){let l=S.port.warehouse.lvl,g=0,pl=0,c=0;for(;c<n;c++){const L=l+c,gc=250*Math.pow(2.6,L-1),pc=L>=3?Math.min(2000,Math.ceil(30*Math.pow(L-2,1.5))):0;if(g+gc>S.gold||pl+pc>S.store.plank)break;g+=gc;pl+=pc;}return{n:c,gold:g,plank:pl};}
+function warehouseCost(){const l=S.port.warehouse.lvl;return{gold:250*Math.pow(2.6,l-1),plank:l>=3?Math.min(2000,Math.ceil(30*Math.pow(l-2,1.5))):0};}
 function shopCost(id){const b=BLD[id],l=S.port[id].lvl;return{gold:b.cost.gold*0.6*Math.pow(1.9,l-1),plank:l>=2?Math.ceil(20*l*l):0};}
 const shopSpeed=id=>(1+0.6*(S.port[id].lvl-1))*(boostOn('overtime')?5:1);
 const flagAtk=()=>10*Math.pow(1.38,S.flag.cannon-1);
@@ -513,8 +518,8 @@ function recomputeChart(announce){
 let incomeWin=0,incomeRate=0;
 function earn(x){S.gold+=x;S.runEarned+=x;S.totalEarned+=x;incomeWin+=x;}
 function sell(id,q,mult=1){q=Math.min(q,S.store[id]);if(q<=0)return 0;const v=q*price(id)*mult;S.store[id]-=q;earn(v);S.cnt.sold+=v;return v;}
-function addStore(id,q){const room=Math.max(0,cap()-S.store[id]);const d=Math.min(room,q);S.store[id]+=d;if(d>0){S.seen[id]=true;if(GOOD[id].raw)S.cnt.haul[id]=(S.cnt.haul[id]||0)+d;}return d;}
-function hubAdd(k,id,q){const st=S.isl[k].hstock,room=Math.max(0,cap()-(st[id]||0)),d=Math.min(room,q);st[id]=(st[id]||0)+d;if(d>0)S.seen[id]=true;return d;}
+function addStore(id,q){const room=Math.max(0,cap(id)-S.store[id]);const d=Math.min(room,q);S.store[id]+=d;if(d>0){S.seen[id]=true;if(GOOD[id].raw)S.cnt.haul[id]=(S.cnt.haul[id]||0)+d;}return d;}
+function hubAdd(k,id,q){const st=S.isl[k].hstock,room=Math.max(0,hubCap(k,id)-(st[id]||0)),d=Math.min(room,q);st[id]=(st[id]||0)+d;if(d>0)S.seen[id]=true;return d;}
 function lanePos(R,t,dir,lane){return {x:R.ax+(R.bx-R.ax)*t-R.uy*(dir===1?lane:-lane), y:R.ay+(R.by-R.ay)*t+R.ux*(dir===1?lane:-lane), a:Math.atan2(R.uy,R.ux)+(dir===1?0:Math.PI)};}
 const boatPos=(k,b)=>lanePos(ROUTES[k],b.t,b.dir,8);
 const convoyPos=(k,c)=>lanePos(ROUTES[k],c.t,c.dir,16);
@@ -541,7 +546,7 @@ function econ(dt,live){
       }
       continue;}
     if(I.type!=='res')continue;
-    const k=I.k,toHub=I.reg>0,H=toHub?hubOf(I):null; s.stock=Math.min(c,s.stock+prod(k)*dt);
+    const k=I.k,toHub=I.reg>0,H=toHub?hubOf(I):null; s.stock=Math.min(islandCap(k),s.stock+prod(k)*dt);
     const R=ROUTES[k],sp=boatSpeed(k);
     for(const b of s.fleet){
       if(b.sunk>0){b.sunk-=dt;if(b.sunk<=0){b.t=0;b.dir=1;b.load=0;b.sunk=0;}continue;}
@@ -556,14 +561,14 @@ function econ(dt,live){
     const P=S.port[b.id]; if(!P.built||!b.recipes||!P.on||!P.recipe)continue;
     const R=RECIPES[P.recipe]; let t=dt*shopSpeed(b.id);
     while(t>0){
-      if(!P.active){if(S.store[P.recipe]>=c)break;if(!Object.entries(R.in).every(([id,q])=>S.store[id]>=q))break;
+      if(!P.active){if(S.store[P.recipe]>=cap(P.recipe))break;if(!Object.entries(R.in).every(([id,q])=>S.store[id]>=q))break;
         for(const[id,q]of Object.entries(R.in))S.store[id]-=q;P.active=true;P.prog=0;}
       const s=Math.min(t,R.time-P.prog);P.prog+=s;t-=s;
       if(P.prog>=R.time-1e-9){addStore(P.recipe,1);S.cnt.craft[P.recipe]=(S.cnt.craft[P.recipe]||0)+1;P.active=false;P.prog=0;}
     }
   }
   if(S.port.counting.built)for(const id in S.auto)if(S.auto[id]){
-    let avail=S.store[id]-Math.floor(c*(S.keep[id]||0));if(avail<1)continue;
+    let avail=S.store[id]-Math.floor(cap(id)*(S.keep[id]||0));if(avail<1)continue;
     for(const m of merchants){if(m.want!==id||m.state!=='docked')continue;const q=Math.floor(Math.min(avail,m.limit-m.sold));if(q<1)continue;
       const v=sell(id,q,m.mult);m.sold+=q;avail-=q;m.autoQ=(m.autoQ||0)+q;m.autoV=(m.autoV||0)+v;m.autoPop=(m.autoPop||0)+v;
       if(live&&!m.autoTold){m.autoTold=true;toast(`Your clerks are selling ${GOOD[id].name} to ${m.name} at ×${m.mult}.`);SFX.coin();}}
@@ -805,7 +810,7 @@ function catchUp(){
   const g0=S.gold,p0=S.pearls,st={...S.store};
   const step=away>3600?4:2;for(let k=0;k<Math.floor(away/step);k++)econ(step,false);
   const gained=GOODS.map(g=>({g,q:S.store[g.id]-st[g.id]})).filter(x=>x.q>=1);
-  const full=GOODS.filter(g=>S.seen[g.id]&&S.store[g.id]>=cap()).map(g=>g.name);
+  const full=GOODS.filter(g=>S.seen[g.id]&&S.store[g.id]>=cap(g.id)).map(g=>g.name);
   openModal('away',{away,gold:S.gold-g0,pearls:S.pearls-p0,gained,full});
 }
 /* =================== ICONS (painted at load) =================== */
@@ -1420,8 +1425,8 @@ function renderModal(){
       <button class="b3d wide" data-act="chold" data-arg="${kk}" data-dis="chold:${kk}"><img class="ic" src="${IC('coin')}" alt=""><span data-k="chcost:${kk}"></span></button>`;
   }
   else if(k==='bld'){
-    if(a==='warehouse')h=mhead('warehouse','Warehouse','Level '+S.port.warehouse.lvl)+`<p class="desc">Holds goods at Port Ruin and on every beach. When it's full, boats wait to unload and islands stop piling up.</p>
-      <div class="facts"><span>Holds of each good</span><b data-k="cap"></b><span>Next level</span><b data-k="capn"></b></div>
+    if(a==='warehouse')h=mhead('warehouse','Warehouse','Level '+S.port.warehouse.lvl)+`<p class="desc">Sets the minimum each good can pile up to at Port Ruin, on every beach and at every major port. Busy goods get extra room on their own: about 15 minutes of what your islands send. When something is full, boats wait to unload.</p>
+      <div class="facts"><span>Holds at least</span><b data-k="cap"></b><span>Next level</span><b data-k="capn"></b></div>
       <p class="note warn" data-k="wfull"></p>
       <button class="b3d wide" data-act="ware" data-dis="ware">Expand · <span data-k="wcost"></span></button>
       <div class="actions"><button class="b3d gold" data-act="warebulk" data-arg="10" data-dis="ware">Expand ×10</button><button class="b3d gold" data-act="warebulk" data-arg="999" data-dis="ware"><span data-k="wmax"></span></button></div>`;
@@ -1526,7 +1531,7 @@ function V(key){
     case 'haul':{const k=+b,h=haul(k);return `<span class="${h<prod(k)*0.98?'warn':''}">${fmt(h)}/s</span>`;}
     case 'worth':return fmt(flow(+b)*price(ISL[+b].good))+' gold/s';
     case 'cargo':return fmt(cargo(+b));
-    case 'stock':{const s=S.isl[+b].stock;return `<span class="${s>=cap()?'warn':''}">${fmt(s)}</span>`;}
+    case 'stock':{const s=S.isl[+b].stock;return `<span class="${s>=islandCap(+b)*0.98?'warn':''}">${fmt(s)}</span>`;}
     case 'lvl':return 'L'+S.isl[+c][b];
     case 'eff':{const k=+c,s=S.isl[k],n=bulk(b,k).n,f=h=>h*Math.pow(1.05,h-1)*crewMs(h);return '+'+fmt(ISL[k].rate*infMult()*(f(s.hands+n)-f(s.hands)))+'/s';}
     case 'msh':{const h=S.isl[+b].hold;return 'Level '+(Math.floor(h/25)+1)*25+' (cargo ×2)';}
@@ -1541,7 +1546,7 @@ function V(key){
     case 'eta':{const I=ISL[+b];return S.gold>=I.cost?'<span class="ok">You can afford it now</span>':'About '+eta(I.cost).replace('~','')+' at your current income';}
     case 'rflow':return fmt(regionFlow(+b))+'/s';
     case 'chaul':{const k=+b,h=convoyHaul(k);return `<span class="${h<regionFlow(k)*0.98?'warn':''}">${fmt(h)}/s</span>`;}
-    case 'hstock':{const k=+b,full=Object.values(S.isl[k].hstock||{}).some(q=>q>=cap()-1);return `<span class="${full?'warn':''}">${fmt(hubStockTotal(k))}${full?' (full!)':''}</span>`;}
+    case 'hstock':{const k=+b,full=Object.entries(S.isl[k].hstock||{}).some(([g,q])=>q>=hubCap(k,g)*0.98);return `<span class="${full?'warn':''}">${fmt(hubStockTotal(k))}${full?' (full!)':''}</span>`;}
     case 'cships':return S.isl[+b].convoys.length+'/4';
     case 'ccost':return S.isl[+b].convoys.length>=4?'Full fleet':fmt(convoyCost(+b));
     case 'cholv':return 'L'+S.isl[+b].chold;
@@ -1551,7 +1556,7 @@ function V(key){
     case 'wlvl':return 'L'+S.port.warehouse.lvl;
     case 'cap':return fmt(cap());
     case 'cap2':return 'Holds '+fmt(cap());
-    case 'wfull':{const f=GOODS.filter(g=>S.store[g.id]>=cap()-1).map(g=>g.name);return f.length?`Full right now: ${f.join(', ')}. Boats and convoys carrying them are waiting to unload.`:'';}
+    case 'wfull':{const f=GOODS.filter(g=>S.store[g.id]>=cap(g.id)*0.98).map(g=>g.name);return f.length?`Full right now: ${f.join(', ')}. Boats and convoys carrying them are waiting to unload.`:'';}
     case 'wmax':{const r=wareBulk(999);return r.n?`Expand max (+${r.n})`:'Expand max';}
     case 'issue':{const k=+b,i=islandIssue(k);return i==='boats'?`<span class="warn">⚠ Boats can't keep up, so the beach is full.</span> <button class="b3d sm" data-act="open" data-arg="upg:hold:${k}">Upgrade Hold</button>`
       :i==='ware'?`<span class="warn">⚠ Port Ruin's warehouse is full, so boats are waiting.</span> <button class="b3d sm" data-act="open" data-arg="bld:warehouse">Expand warehouse</button>`
@@ -1561,8 +1566,8 @@ function V(key){
     case 'capn':return fmt(Math.floor(300*Math.pow(2.2,S.port.warehouse.lvl)));
     case 'wcost':return costHTML(warehouseCost());
     case 'sbar':{const P=S.port[b];return P.active?(P.prog/RECIPES[P.recipe].time*100)+'%':'0%';}
-    case 'sshort':{const P=S.port[b];return !P.on?'Stopped':P.active?'Working':S.store[P.recipe]>=cap()?'<span class="warn">Full</span>':'<span class="warn">Idle</span>';}
-    case 'sstat':{const P=S.port[b];if(!P.on)return 'Stopped';if(P.active)return 'Making '+GOOD[P.recipe].name;if(S.store[P.recipe]>=cap())return '<span class="warn">Warehouse full</span>';
+    case 'sshort':{const P=S.port[b];return !P.on?'Stopped':P.active?'Working':S.store[P.recipe]>=cap(P.recipe)?'<span class="warn">Full</span>':'<span class="warn">Idle</span>';}
+    case 'sstat':{const P=S.port[b];if(!P.on)return 'Stopped';if(P.active)return 'Making '+GOOD[P.recipe].name;if(S.store[P.recipe]>=cap(P.recipe))return '<span class="warn">Warehouse full</span>';
       {const miss=Object.entries(RECIPES[P.recipe].in).filter(([id,q])=>S.store[id]<q).map(([id])=>id),sold=miss.filter(id=>S.port.counting.built&&S.auto[id]&&!S.keep[id]);if(!miss.length)return 'Starting the next batch';return '<span class="warn">Needs '+miss.map(id=>GOOD[id].name).join(', ')+(sold.length?' (auto-sell is selling it all: set Keep in stock in the Market)':'')+'</span>';}}
     case 'srate':{const P=S.port[b];return (RECIPES[P.recipe].time/shopSpeed(b)).toFixed(1)+'s each';}
     case 'ton':return S.port[b].on?'Stop work':'Start work';
@@ -1574,12 +1579,12 @@ function V(key){
       return m.state!=='docked'?'Trade when docked':m.limit-m.sold<=0?'Bought all they want':q<1?`No ${GOOD[m.want].name} to sell`:`Sell ${fmt(q)} for ${fmt(q*price(m.want)*m.mult)}`;}
     case 'ehp':{const m=[...merchants,...foes].find(x=>x.id==b);return m?fmt(Math.max(0,m.hp))+' / '+fmt(m.max):'';}
     case 'why':return raidWhy();
-    case 'held':{const q=S.store[b];return `<span class="${q>=cap()?'warn':''}">${fmt(q)}</span>`;}
-    case 'heldcap':return fmt(S.store[b])+' / '+fmt(cap());
+    case 'held':{const q=S.store[b];return `<span class="${q>=cap(b)*0.98?'warn':''}">${fmt(q)}</span>`;}
+    case 'heldcap':return fmt(S.store[b])+' / '+fmt(cap(b));
     case 'price':return fmt(price(b))+' ea';
     case 'sellq':{const r=$('sellRange'),q=r?+r.value:0;return q>0?`Sell ${fmt(q)} for ${fmt(q*price(b))}`:'Drag to choose';}
     case 'auto':return S.auto[b]?'Auto-sell is ON':'Auto-sell is off';
-    case 'keepnote':{const k=S.keep[b]||0,u=usedBy(b);return 'Docked merchants who want it get first pick at their higher price, and auto-sell holds it for any buyer still sailing in. '+(k?`Auto-sell leaves ${fmt(Math.floor(cap()*k))} in the warehouse and sells the rest.`:'Auto-sell sells every last one.')+(u.length?` Your ${u.join(' and ')} ${u.length>1?'use':'uses'} it${k?', so it keeps working.':'. <span class="warn">Keep some in stock or it will sit idle.</span>'}`:'');}
+    case 'keepnote':{const k=S.keep[b]||0,u=usedBy(b);return 'Docked merchants who want it get first pick at their higher price, and auto-sell holds it for any buyer still sailing in. '+(k?`Auto-sell leaves ${fmt(Math.floor(cap(b)*k))} in the warehouse and sells the rest.`:'Auto-sell sells every last one.')+(u.length?` Your ${u.join(' and ')} ${u.length>1?'use':'uses'} it${k?', so it keeps working.':'. <span class="warn">Keep some in stock or it will sit idle.</span>'}`:'');}
     case 'fstate':return ({idle:'At anchor',sailing:'Under sail',battle:'In battle!',returning:'Coming home',limping:'Limping home'})[S.flag.state]+' · hull '+fmt(S.flag.hp)+' / '+fmt(flagMax());
     case 'fbar':return (S.flag.hp/flagMax()*100)+'%';
     case 'fcl':return 'L'+S.flag.cannon; case 'fhl':return 'L'+S.flag.hull;
@@ -1651,7 +1656,7 @@ function update(){
   document.querySelectorAll('[data-dis]').forEach(el=>el.disabled=D(el.dataset.dis));
   document.querySelectorAll('[data-aff]').forEach(el=>el.classList.toggle('can',!D(el.dataset.aff)));
   document.querySelectorAll('[data-glow]').forEach(el=>el.classList.toggle('glow',S.gold>=ISL[+el.dataset.glow].cost));
-  document.querySelectorAll('[data-full]').forEach(el=>el.classList.toggle('full',S.store[el.dataset.full]>=cap()));
+  document.querySelectorAll('[data-full]').forEach(el=>el.classList.toggle('full',S.store[el.dataset.full]>=cap(el.dataset.full)*0.98));
   const eb=$('eventBtn');if(event){const E=EVENTS.find(x=>x.id===event.id);eb.hidden=false;$('eventIc').src=IC(E.icon);$('eventTxt').textContent=`${E.name} · ${dur(event.until)}`;}else eb.hidden=true;
   {const ab=$('alertBtn'),on=wareBlocked();ab.hidden=!on;if(on&&!ab._ic){$('alertIc').src=IC('warehouse');ab._ic=1;}}
   $('needle').style.transform=`rotate(${wind.a}rad)`;
@@ -2084,11 +2089,11 @@ function drawIslands(t,night){
     X.drawImage(sp.c,I.x-sp.R,I.y-sp.R,sp.R*2,sp.R*2);
     if(SC>0.22){X.save();X.translate(I.x,I.y);X.setLineDash([7,9]);X.lineDashOffset=-t*6;X.strokeStyle='rgba(255,255,255,.7)';X.lineWidth=2.4;X.stroke(SHAPE[I.k].foam);X.restore();}
     if(!charted[I.k])continue;
-    if(s.owned&&I.type==='res'){const R=ROUTES[I.k],dx=-R.ux,dy=-R.uy,n=Math.min(6,Math.ceil(s.stock/cap()*6)),cx=I.x+dx*I.r*0.62+dy*8,cy=I.y+dy*I.r*0.62-dx*8;
+    if(s.owned&&I.type==='res'){const R=ROUTES[I.k],dx=-R.ux,dy=-R.uy,n=Math.min(6,Math.ceil(s.stock/islandCap(I.k)*6)),cx=I.x+dx*I.r*0.62+dy*8,cy=I.y+dy*I.r*0.62-dx*8;
       X.lineWidth=1.2;X.strokeStyle=OUTL;for(let k=0;k<n;k++){const ox=cx+(k%3)*6-6,oy=cy-Math.floor(k/3)*5;X.fillStyle=GOOD[I.good].color;X.fillRect(ox,oy,5.5,5.5);X.strokeRect(ox,oy,5.5,5.5);}
       {const i=islandIssue(I.k);if(i)issuePill(I.x,I.y-I.r-16,i==='boats'?'Need Hold':i==='ware'?'Warehouse full':'Port full',i==='boats'?'#e88a1a':'#e5493a',t);}}
     if(s.owned&&I.type==='port'){const st=s.hstock,goods=Object.keys(st).filter(g=>st[g]>=1).slice(0,6);X.lineWidth=1.2;X.strokeStyle=OUTL;
-      goods.forEach((g,q)=>{const n=Math.min(3,Math.ceil(st[g]/cap()*3));for(let z=0;z<n;z++){const ox=I.x-20+q*8,oy=I.y+I.r*0.55-z*6;X.fillStyle=GOOD[g].color;X.fillRect(ox,oy,7,6);X.strokeRect(ox,oy,7,6);}});
+      goods.forEach((g,q)=>{const n=Math.min(3,Math.ceil(st[g]/hubCap(I.k,g)*3));for(let z=0;z<n;z++){const ox=I.x-20+q*8,oy=I.y+I.r*0.55-z*6;X.fillStyle=GOOD[g].color;X.fillRect(ox,oy,7,6);X.strokeRect(ox,oy,7,6);}});
       {const i=hubIssue(I.k);if(i)issuePill(I.x,I.y-I.r-22,i==='ware'?'Warehouse full':'Need convoys',i==='ware'?'#e5493a':'#e88a1a',t);}}
     if(I.type==='res'&&REGIONS[I.reg].biome==='fire'&&Math.random()<0.05)puff(I.x+rand(-4,4),I.y-8-30*I.r/60,'smoke',1,'dark');
     if(I.type==='biz'&&s.owned&&I.biz==='light'&&night>0.05){const lx=I.x+I.r*0.35,ly=I.y+I.r*0.2-40,a=t*1.2;X.save();X.globalCompositeOperation='lighter';X.fillStyle=`rgba(255,230,140,${night*0.8})`;
