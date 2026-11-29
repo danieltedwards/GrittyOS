@@ -508,7 +508,12 @@ function hubIssue(k){const s=S.isl[k];if(!s.owned||!Object.entries(s.hstock||{})
 function wareBlocked(){return ISL.some(I=>(I.type==='res'&&I.reg===0&&islandIssue(I.k)==='ware')||(I.type==='port'&&hubIssue(I.k)==='ware'));}
 function wareBulk(n){let l=S.port.warehouse.lvl,g=0,pl=0,c=0;for(;c<n;c++){const L=l+c,gc=250*Math.pow(2.6,L-1),pc=L>=3?Math.min(2000,Math.ceil(30*Math.pow(L-2,1.5))):0;if(g+gc>S.gold||pl+pc>S.store.plank)break;g+=gc;pl+=pc;}return{n:c,gold:g,plank:pl};}
 function warehouseCost(){const l=S.port.warehouse.lvl;return{gold:250*Math.pow(2.6,l-1),plank:l>=3?Math.min(2000,Math.ceil(30*Math.pow(l-2,1.5))):0};}
-function shopCost(id){const b=BLD[id],l=S.port[id].lvl;return{gold:b.cost.gold*0.6*Math.pow(1.9,l-1),plank:l>=2?Math.ceil(20*l*l):0};}
+function shopCostAt(id,l){const b=BLD[id];return{gold:b.cost.gold*0.6*Math.pow(1.9,l-1),plank:l>=2?Math.min(5000,Math.ceil(20*l*l)):0};}
+function shopCost(id){return shopCostAt(id,S.port[id].lvl);}
+const shopBatchAt=l=>Math.max(1,Math.round(Math.pow(1.35,l-1)));
+const shopBatch=id=>shopBatchAt(S.port[id].lvl);
+function shopBulk(id,n){const L0=S.port[id].lvl;let g=0,pl=0,c=0;for(;c<n;c++){const x=shopCostAt(id,L0+c);if(g+x.gold>S.gold||pl+x.plank>S.store.plank)break;g+=x.gold;pl+=x.plank;}return{n:c,gold:g,plank:pl};}
+const shopPerSec=id=>{const P=S.port[id];return shopBatch(id)*shopSpeed(id)/RECIPES[P.recipe].time;};
 const shopSpeed=id=>(1+0.6*(S.port[id].lvl-1))*(boostOn('overtime')?5:1);
 const flagAtk=()=>10*Math.pow(1.38,S.flag.cannon-1);
 const flagMax=()=>100*Math.pow(1.32,S.flag.hull-1);
@@ -583,10 +588,10 @@ function econ(dt,live){
     const P=S.port[b.id]; if(!P.built||!b.recipes||!P.on||!P.recipe)continue;
     const R=RECIPES[P.recipe]; let t=dt*shopSpeed(b.id);
     while(t>0){
-      if(!P.active){if(S.store[P.recipe]>=cap(P.recipe))break;if(!Object.entries(R.in).every(([id,q])=>S.store[id]>=q))break;
-        for(const[id,q]of Object.entries(R.in))S.store[id]-=q;P.active=true;P.prog=0;}
+      if(!P.active){const room=cap(P.recipe)-S.store[P.recipe];if(room<1)break;let N=Math.min(shopBatch(b.id),Math.floor(room));for(const[id,q]of Object.entries(R.in))N=Math.min(N,Math.floor(S.store[id]/q));if(N<1)break;
+        for(const[id,q]of Object.entries(R.in))S.store[id]-=q*N;P.n=N;P.active=true;P.prog=0;}
       const s=Math.min(t,R.time-P.prog);P.prog+=s;t-=s;
-      if(P.prog>=R.time-1e-9){addStore(P.recipe,1);S.cnt.craft[P.recipe]=(S.cnt.craft[P.recipe]||0)+1;P.active=false;P.prog=0;}
+      if(P.prog>=R.time-1e-9){const N=P.n||1;addStore(P.recipe,N);S.cnt.craft[P.recipe]=(S.cnt.craft[P.recipe]||0)+N;P.active=false;P.prog=0;P.n=0;}
     }
   }
   if(S.port.counting.built)for(const id in S.auto)if(S.auto[id]){
@@ -788,7 +793,7 @@ function newBounty(){
   const opts=[],have=new Set(S.bounties.map(b=>b.type+b.key)),pot=potential(),byGood={};
   for(const k of ownedRes()){const g=ISL[k].good;byGood[g]=(byGood[g]||0)+flow(k);}
   for(const g in byGood)opts.push({type:'haul',key:g,n:roundNice(byGood[g]*150),text:n=>`Bring ${fmt(n)} ${GOOD[g].name} into Port Ruin`});
-  BUILDINGS.forEach(b=>{if(b.recipes&&S.port[b.id].built){const r=S.port[b.id].recipe||b.recipes[0];opts.push({type:'craft',key:r,n:roundNice(shopSpeed(b.id)/RECIPES[r].time*90),text:n=>`Make ${fmt(n)} ${GOOD[r].name}`});}});
+  BUILDINGS.forEach(b=>{if(b.recipes&&S.port[b.id].built){const r=S.port[b.id].recipe||b.recipes[0];opts.push({type:'craft',key:r,n:roundNice(shopBatch(b.id)*shopSpeed(b.id)/RECIPES[r].time*90),text:n=>`Make ${fmt(n)} ${GOOD[r].name}`});}});
   opts.push({type:'sold',key:'',n:roundNice(pot*150),text:n=>`Sell ${fmt(n)} gold worth of goods`});
   opts.push({type:'flotsam',key:'',n:4,text:n=>`Fish ${n} pieces of flotsam out of the sea`});
   if(S.flag.built)opts.push({type:'plunder',key:'',n:1,text:()=>`Plunder a merchant ship`,pearls:5});
@@ -1463,9 +1468,11 @@ function renderModal(){
     else{const B=BLD[a],P=S.port[a];h=mhead(a,B.name,P.built?'Level '+P.lvl:'Not built yet')+`<p class="desc">${B.desc}</p>`;
       if(B.recipes){if(B.recipes.length>1&&P.built)h+=`<div class="seg" role="group" aria-label="Recipe">${B.recipes.map(r=>`<button data-act="recipe" data-arg="${a}:${r}" aria-pressed="${P.recipe===r}">${GOOD[r].name}</button>`).join('')}</div>`;
         const r=P.recipe||B.recipes[0];
-        h+=`<div class="recipe">${Object.entries(RECIPES[r].in).map(([id,q])=>`<div class="it"><img class="ic" src="${IC(id)}" alt="">${q} ${GOOD[id].name}</div>`).join('<span class="arrow">+</span>')}<span class="arrow">➜</span><div class="it"><img class="ic" src="${IC(r)}" alt="">1 ${GOOD[r].name}</div></div>`;
-        if(P.built)h+=`<div class="bar"><i data-k="sbar:${a}"></i></div><div class="facts"><span>Status</span><b data-k="sstat:${a}"></b><span>Speed</span><b data-k="srate:${a}"></b></div>
-          <div class="actions"><button class="b3d blue" data-act="toggle" data-arg="${a}"><span data-k="ton:${a}"></span></button><button class="b3d" data-act="shop" data-arg="${a}" data-dis="shop:${a}">Upgrade · <span data-k="scost:${a}"></span></button></div>`;}
+        h+=`<div class="recipe">${Object.entries(RECIPES[r].in).map(([id,q])=>`<div class="it"><img class="ic" src="${IC(id)}" alt="">${q} ${GOOD[id].name}</div>`).join('<span class="arrow">+</span>')}<span class="arrow">➜</span><div class="it"><img class="ic" src="${IC(r)}" alt="">1 ${GOOD[r].name}</div></div>${P.built?`<p class="note" style="text-align:center">per item · batches of <b data-k="sbatch:${a}"></b></p>`:''}`;
+        if(P.built)h+=`<div class="bar"><i data-k="sbar:${a}"></i></div><div class="facts"><span>Status</span><b data-k="sstat:${a}"></b><span>Each batch makes</span><b data-k="sbatch:${a}"></b><span>Batch time</span><b data-k="srate:${a}"></b><span>Output</span><b data-k="sps:${a}"></b><span>Next level</span><b data-k="snext:${a}"></b></div>
+          <p class="note">Every level makes batches bigger and faster. A batch uses the recipe's inputs once for every item it makes.</p>
+          <div class="actions"><button class="b3d blue" data-act="toggle" data-arg="${a}"><span data-k="ton:${a}"></span></button><button class="b3d" data-act="shop" data-arg="${a}" data-dis="shop:${a}">Upgrade · <span data-k="scost:${a}"></span></button></div>
+          <div class="actions"><button class="b3d gold" data-act="shopbulk" data-arg="${a}:10" data-dis="shop:${a}">Upgrade ×10</button><button class="b3d gold" data-act="shopbulk" data-arg="${a}:999" data-dis="shop:${a}"><span data-k="smax:${a}"></span></button></div>`;}
       if(!P.built)h+=`<button class="b3d gold wide" data-act="build" data-arg="${a}" data-dis="build:${a}">Build · ${costHTML(B.cost)}</button>`;}
   }
   else if(k==='good'){const g=GOOD[a],buyer=merchants.find(m=>m.want===a&&m.state==='docked');
@@ -1596,10 +1603,14 @@ function V(key){
     case 'capn':return fmt(Math.floor(300*Math.pow(2.2,S.port.warehouse.lvl)));
     case 'wcost':return costHTML(warehouseCost());
     case 'sbar':{const P=S.port[b];return P.active?(P.prog/RECIPES[P.recipe].time*100)+'%':'0%';}
-    case 'sshort':{const P=S.port[b];return !P.on?'Stopped':P.active?'Working':S.store[P.recipe]>=cap(P.recipe)?'<span class="warn">Full</span>':'<span class="warn">Idle</span>';}
+    case 'sshort':{const P=S.port[b];return !P.on?'Stopped':P.active?fmt(shopPerSec(b))+'/s':S.store[P.recipe]>=cap(P.recipe)?'<span class="warn">Full</span>':'<span class="warn">Idle</span>';}
     case 'sstat':{const P=S.port[b];if(!P.on)return 'Stopped';if(P.active)return 'Making '+GOOD[P.recipe].name;if(S.store[P.recipe]>=cap(P.recipe))return '<span class="warn">Warehouse full</span>';
       {const miss=Object.entries(RECIPES[P.recipe].in).filter(([id,q])=>S.store[id]<q).map(([id])=>id),sold=miss.filter(id=>S.port.counting.built&&S.auto[id]&&!S.keep[id]);if(!miss.length)return 'Starting the next batch';return '<span class="warn">Needs '+miss.map(id=>GOOD[id].name).join(', ')+(sold.length?' (auto-sell is selling it all: set Keep in stock in the Market)':'')+'</span>';}}
-    case 'srate':{const P=S.port[b];return (RECIPES[P.recipe].time/shopSpeed(b)).toFixed(1)+'s each';}
+    case 'srate':{const P=S.port[b];const t=RECIPES[P.recipe].time/shopSpeed(b);return (t<1?t.toFixed(2):t.toFixed(1))+'s';}
+    case 'sbatch':{const P=S.port[b];return fmt(shopBatch(b))+' '+GOOD[P.recipe].name;}
+    case 'sps':{const P=S.port[b];return fmt(shopPerSec(b))+' '+GOOD[P.recipe].name+'/s';}
+    case 'snext':{const P=S.port[b],l=P.lvl+1;return fmt(shopBatchAt(l)*(1+0.6*(l-1))*(boostOn('overtime')?5:1)/RECIPES[P.recipe].time)+'/s';}
+    case 'smax':{const r=shopBulk(b,999);return r.n?`Upgrade max (+${r.n})`:'Upgrade max';}
     case 'ton':return S.port[b].on?'Stop work':'Start work';
     case 'scost':return costHTML(shopCost(b));
     case 'mshort':{const m=merchants.find(x=>x.id==b);return !m?'':m.state==='docked'?'Leaves '+dur(m.timer):m.state==='arrive'?'Arriving':m.state==='battle'?'Fighting':m.state==='leave'?'Leaving':'Sinking';}
@@ -1724,6 +1735,7 @@ const ACT={
   ware:()=>{if(pay(warehouseCost())){S.port.warehouse.lvl++;SFX.upgrade();toast(`Warehouse expanded. It holds ${fmt(cap())} of each good.`);renderModal();}},
   build:id=>{const b=BLD[id];if(pay(b.cost)){S.port[id].built=true;SFX.claim();toast(`${b.name} built at ${HOME.name}!`);homeDirty=true;fillBounties();build();renderModal();}},
   shop:id=>{if(pay(shopCost(id))){S.port[id].lvl++;SFX.upgrade();renderModal();}},
+  shopbulk:arg=>{const[id,n]=arg.split(':'),r=shopBulk(id,+n);if(r.n&&S.gold>=r.gold&&S.store.plank>=r.plank){S.gold-=r.gold;S.store.plank-=r.plank;S.port[id].lvl+=r.n;SFX.upgrade();toast(`${BLD[id].name} upgraded ${r.n} level${r.n>1?'s':''}. Now makes ${fmt(shopPerSec(id))} ${GOOD[S.port[id].recipe].name} a second.`);renderModal();}},
   toggle:id=>{S.port[id].on=!S.port[id].on;SFX.tap();},
   recipe:arg=>{const[id,r]=arg.split(':'),P=S.port[id];if(P.active){for(const[g,q]of Object.entries(RECIPES[P.recipe].in))S.store[g]+=q;}P.recipe=r;P.active=false;P.prog=0;renderModal();},
   sellq:id=>{const r=$('sellRange'),q=r?+r.value:0;const v=sell(id,q);if(v>0){toast(`Sold ${fmt(q)} ${GOOD[id].name} for ${fmt(v)} gold.`);SFX.coin();}if(r){r.max=Math.floor(S.store[id]);r.value=Math.floor(S.store[id]/2);}},
