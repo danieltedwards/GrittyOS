@@ -85,6 +85,8 @@ img.ic{display:block;pointer-events:none}
 /* toasts */
 .toasts{position:absolute;left:50%;transform:translateX(-50%);bottom:120px;width:min(70%,420px);display:flex;flex-direction:column;align-items:center;gap:6px;pointer-events:none;z-index:6}
 .toast{background:linear-gradient(#fff3da,#f3dcae);color:#2a1a08;border:2px solid #b07a2a;border-radius:12px;padding:7px 12px;font-size:15px;font-weight:700;text-align:center;box-shadow:0 4px 12px rgba(0,0,0,.35);animation:tin .25s ease-out}
+.toast.link{pointer-events:auto;cursor:pointer}
+.toast .go{display:block;font-size:12px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;opacity:.75;margin-top:2px}
 .toast.bad{background:linear-gradient(#ffd9d2,#f2a99c);border-color:#9a2a20}
 @keyframes tin{from{transform:translateY(-8px);opacity:0}to{transform:none;opacity:1}}
 
@@ -591,7 +593,7 @@ function econ(dt,live){
     let avail=S.store[id]-Math.floor(cap(id)*(S.keep[id]||0));if(avail<1)continue;
     for(const m of merchants){if(m.want!==id||m.state!=='docked')continue;const q=Math.floor(Math.min(avail,m.limit-m.sold));if(q<1)continue;
       const v=sell(id,q,m.mult);m.sold+=q;avail-=q;m.autoQ=(m.autoQ||0)+q;m.autoV=(m.autoV||0)+v;m.autoPop=(m.autoPop||0)+v;
-      if(live&&!m.autoTold){m.autoTold=true;toast(`Your clerks are selling ${GOOD[id].name} to ${m.name} at ×${m.mult}.`);SFX.coin();}}
+      if(live&&!m.autoTold){m.autoTold=true;toast(`Your clerks are selling ${GOOD[id].name} to ${m.name} at ×${m.mult}.`,false,{ent:m});SFX.coin();}}
     if(live&&merchants.some(m=>m.want===id&&m.state==='arrive'&&m.limit-m.sold>=1))continue;
     if(avail>=1)sell(id,avail);
   }
@@ -616,7 +618,7 @@ function spawnMerchant(){
     hp,max:hp,atk:5*Math.pow(1.32,t-1),gold:pot*rand(40,80)*rich,
     lootGood:ISL[li].good,lootQty:Math.ceil(prod(li)*45),stripe:pick(STRIPES),bob:Math.random()*6};
   merchants.push(m);
-  toast(`${m.name} is sailing in from ${m.from}. Wants ${GOOD[want].name}.`);SFX.bell();
+  toast(`${m.name} is sailing in from ${m.from}. Wants ${GOOD[want].name}.`,false,{ent:m});SFX.bell();
   return true;
 }
 function foeStats(kind,lvl=1){const t=tier();
@@ -625,13 +627,13 @@ function foeStats(kind,lvl=1){const t=tier();
   return{hp:180*Math.pow(1.38,t-1),atk:11*Math.pow(1.34,t-1),gold:potential()*rand(120,200)};}
 function spawnNavy(){const e={x:NAVYBASE.x,y:NAVYBASE.y+NAVYBASE.r},st=foeStats('navy');
   foes.push({id:++uid,kind:'navy',name:pick(['HMS Resolve','HMS Vigilant','HMS Thunder','HMS Warden','HMS Gallant']),x:e.x,y:e.y,ex:e.x,ey:e.y,a:0,state:'hunt',target:null,caps:0,hp:st.hp,max:st.hp,atk:st.atk,gold:st.gold,bob:Math.random()*6});
-  toast('A navy frigate has left Fort Vigil to hunt your boats! Tap it to fight.',true);SFX.alarm();}
+  toast('A navy frigate has left Fort Vigil to hunt your boats!',true,{ent:foes[foes.length-1]});SFX.alarm();}
 function spawnRival(){const R=pick(RIVALS),lvl=S.rivals[R.id]||1,st=foeStats('rival',lvl),e=openWater(false);
   foes.push({id:++uid,kind:'rival',rid:R.id,name:R.name+(lvl>1?` (${['','','II','III','IV','V','VI','VII','VIII'][Math.min(lvl,8)]||lvl})`:''),x:e.x,y:e.y,ex:e.x,ey:e.y,a:0,state:'hunt',target:null,caps:0,hp:st.hp,max:st.hp,atk:st.atk,gold:st.gold,lvl,bob:Math.random()*6});
-  toast(`${R.name}: "${pick(R.taunts)}"`,true);SFX.horn();}
+  toast(`${R.name}: "${pick(R.taunts)}"`,true,{ent:foes[foes.length-1]});SFX.horn();}
 function spawnGhost(){const M=HUBS.find(H=>H.reg===5),e=S.isl[M.k].owned||Math.random()<0.5?{x:M.x+rand(-400,400),y:M.y+rand(-400,400)}:openWater(true),st=foeStats('ghost');
   foes.push({id:++uid,kind:'ghost',name:pick(['The Weeping Widow','The Drowned Lantern','The Hollow Crown','The Pale Wanderer','The Mournful Gull']),x:e.x,y:e.y,ex:e.x,ey:e.y,a:0,state:'hunt',target:null,caps:0,hp:st.hp,max:st.hp,atk:st.atk,gold:st.gold,bob:Math.random()*6,fade:0});
-  toast('A ghost ship has risen from the mist! It only sails at night.',true);SFX.ghost();}
+  toast('A ghost ship has risen from the mist! It only sails at night.',true,{ent:foes[foes.length-1]});SFX.ghost();}
 function onIsland(p,pad){return ISL.some(I=>dist(p,I)<I.r+pad)||dist(p,HOME)<HOME.r+pad+10;}
 function spawnFlotsam(){
   const c=viewCenter(),R=Math.min(800,Math.max(250,viewRadius()));
@@ -661,7 +663,7 @@ function pickTarget(n){const list=carriers().map(t=>{const p=carrierPos(t),ld=ca
 function capture(n,t){const p=carrierPos(t),I=ISL[t.k];puff(p.x,p.y,'splash',6);SFX.splash();
   let what='';if(t.kind==='boat'){const lost=t.b.load;t.b.load=0;t.b.sunk=15;what=`a boat from ${I.name}${lost>0?` and its ${fmt(lost)} ${GOOD[I.good].name}`:''}`;}
   else{const lost=loadSum(t.b.load);t.b.load={};t.b.sunk=25;what=`a convoy from ${I.name}${lost>0?` carrying ${fmt(lost)} goods`:''}`;}
-  toast(`${n.name} ${n.kind==='ghost'?'dragged under':'captured'} ${what}!`,true);}
+  toast(`${n.name} ${n.kind==='ghost'?'dragged under':'captured'} ${what}!`,true,{ent:n});}
 function world(dt){
   if(Math.random()<dt/25)wind.target=wind.a+rand(-1.2,1.2);
   wind.a+=(wind.target-wind.a)*dt*0.15; wind.s=0.65+0.3*Math.sin(S.time/40);
@@ -684,7 +686,7 @@ function world(dt){
     if(m.state==='arrive'){if(moveTo(m,m.spot.x,m.spot.y,60,dt)){m.state='docked';m.a=-Math.PI/2+0.3;}}
     else if(m.state==='docked'){m.timer-=dt;
       if(m.autoPop>0&&(m.popT=(m.popT||0)-dt)<=0){m.popT=2;floatText(m.x,m.y-46,'+'+fmt(m.autoPop));m.autoPop=0;}
-      if(m.timer<=0||(m.autoQ&&m.limit-m.sold<1&&m.timer>8)){if(m.timer>8)m.timer=8;if(m.timer<=0){m.state='leave';if(m.autoQ)toast(`${m.name} sailed off. Your clerks sold them ${fmt(m.autoQ)} ${GOOD[m.want].name} for ${fmt(m.autoV)} gold.`);}}}
+      if(m.timer<=0||(m.autoQ&&m.limit-m.sold<1&&m.timer>8)){if(m.timer>8)m.timer=8;if(m.timer<=0){m.state='leave';if(m.autoQ)toast(`${m.name} sailed off. Your clerks sold them ${fmt(m.autoQ)} ${GOOD[m.want].name} for ${fmt(m.autoV)} gold.`,false,{x:m.x,y:m.y});}}}
     else if(m.state==='leave'){if(moveTo(m,m.ex,m.ey,60,dt))m.gone=true;}
     else if(m.state==='sinking'){m.sink-=dt;if(m.sink<=0)m.gone=true;}
   }
@@ -695,7 +697,7 @@ function world(dt){
     if(n.state==='hunt'){
       if(!n.target||!validTarget(n.target)){n.target=pickTarget(n);if(!n.target){n.state='leave';continue;}}
       const p=carrierPos(n.target),sp=n.kind==='ghost'?44:n.kind==='rival'?48:40;
-      if(moveTo(n,p.x,p.y,sp,dt)||dist(n,p)<16){capture(n,n.target);n.caps++;n.target=null;if(n.caps>=3){n.state='leave';if(n.kind==='rival')toast(`${n.name} sails off laughing with your cargo.`,true);}}
+      if(moveTo(n,p.x,p.y,sp,dt)||dist(n,p)<16){capture(n,n.target);n.caps++;n.target=null;if(n.caps>=3){n.state='leave';if(n.kind==='rival')toast(`${n.name} sails off laughing with your cargo.`,true,{ent:n});}}
     } else if(n.state==='leave'){if(moveTo(n,n.ex,n.ey,44,dt))n.gone=true;}
     else if(n.state==='sinking'){n.sink-=dt;if(n.sink<=0)n.gone=true;}
   }
@@ -728,7 +730,7 @@ function flagUpdate(dt){
     const e=battle.enemy; battle.t-=dt; battle.tap=Math.max(0,battle.tap-dt);
     if(battle.t<=0){battle.t=1.3;fire(f,e,flagDmg(e,rand(.8,1.2)));if(e.hp>0)setTimeout(()=>{if(battle&&battle.enemy===e)fire(e,f,e.atk*rand(.8,1.2));},350);}
     if(e.hp<=0)sinkShip(e,'flag');
-    else if(f.hp<=0){f.hp=0;f.state='limping';e.state=e.kind==='merchant'?'leave':'hunt';battle=null;toast(`The Black Ruin is holed and limping home. ${e.name} got away.`,true);SFX.lose();}
+    else if(f.hp<=0){f.hp=0;f.state='limping';e.state=e.kind==='merchant'?'leave':'hunt';battle=null;toast(`The Black Ruin is holed and limping home. ${e.name} got away.`,true,{ent:e});SFX.lose();}
   } else if(f.state==='returning'||f.state==='limping'){
     if(moveTo(f,ANCHOR.x,ANCHOR.y,f.state==='limping'?30:sp,dt)){f.state='idle';f.a=Math.PI/2+0.2;}
   }
@@ -770,7 +772,7 @@ function collectFlotsam(f){
   else if(f.kind==='whale'){const pr=Math.ceil(rand(1,2.5));S.pearls+=pr;const g=Math.max(10,potential()*20);earn(g);floatText(f.x,f.y-14,`+${pr} pearls`,'#e8f4ff');SFX.whale();toast(`A friendly whale surfaced with a gift: ${fmt(g)} gold and ${pr} pearls.`);}
   else {const own=ISL.filter(I=>(I.type==='res'||I.type==='biz')&&S.isl[I.k].owned),I=pick(own),a=Math.random()*Math.PI*2;
     S.mapX={k:I.k,x:I.x+Math.cos(a)*I.r*0.45,y:I.y+Math.sin(a)*I.r*0.45,taps:0};SFX.pickup();
-    toast(`A map in a bottle! Treasure is buried on ${I.name}. Find the red X and tap it to dig.`);}
+    toast(`A map in a bottle! Treasure is buried on ${I.name}. Find the red X and tap it to dig.`,false,{x:S.mapX.x,y:S.mapX.y});}
 }
 function dig(){
   const X=S.mapX; X.taps++; puff(X.x,X.y,'spark',4,'#e0b878');SFX.dig();
@@ -1266,7 +1268,15 @@ let dockKey='';
 function renderDock(){const bd=badges(),k=S.tab+sheet.snap+JSON.stringify(bd);if(k===dockKey)return;dockKey=k;
   $dock.innerHTML=TABS.map(t=>`<button role="tab" id="tab-${t.id}" data-act="tab" data-arg="${t.id}" aria-selected="${sheet.snap>0&&S.tab===t.id}"><img class="ic" src="${IC(t.icon)}" alt="">${t.name}${bd[t.id]?'<span class="dot"></span>':''}</button>`).join('');}
 function openTab(id,min=1){S.tab=id;if(sheet.snap<min)setSheet(min);build();$panel.scrollTop=0;}
-function toast(msg,bad){const el=document.createElement('div');el.className='toast'+(bad?' bad':'');el.textContent=msg;const b=$('toasts');b.appendChild(el);while(b.children.length>2)b.firstChild.remove();setTimeout(()=>el.remove(),3600);}
+function toast(msg,bad,tg){const el=document.createElement('div');el.className='toast'+(bad?' bad':'')+(tg?' link':'');el.textContent=msg;
+  if(tg){const h=document.createElement('span');h.className='go';h.textContent='Tap to see ›';el.appendChild(h);el.addEventListener('click',e=>{e.stopPropagation();goTo(tg);el.remove();});}
+  const b=$('toasts');b.appendChild(el);while(b.children.length>3)b.firstChild.remove();setTimeout(()=>el.remove(),tg||bad?7000:3600);}
+function goTo(tg){let p=null,ship=null;
+  if(tg.ent){const e=tg.ent;if(!e.gone&&e.state!=='sinking'&&e.state!=='fade'&&(merchants.includes(e)||foes.includes(e)))ship=e;p={x:e.x,y:e.y};}
+  else if(tg.k!=null){const I=tg.k==='home'?HOME:ISL[tg.k];p={x:I.x,y:I.y};}else p={x:tg.x,y:tg.y};
+  if(sheet.mode==='bottom'&&sheet.snap>1)setSheet(1);flyTo(p.x,p.y,Math.max(cam.z,0.8));SFX.tap();
+  if(ship)setTimeout(()=>{if(!ship.gone&&ship.state!=='sinking')openModal('open','ship:'+ship.id);},650);
+  else if(tg.k!=null&&tg.k!=='home')setTimeout(()=>openModal('open','isl:'+tg.k),650);}
 
 /* =================== UI: drawer views =================== */
 let builtKey='';
@@ -1686,7 +1696,7 @@ function update(){
 /* =================== UI: actions =================== */
 let confirmRetire=false,confirmWipe=false;
 function claim(k){const I=ISL[k];if(S.gold<I.cost||S.isl[k].owned)return;S.gold-=I.cost;S.isl[k].owned=true;if(I.type==='res')S.seen[I.good]=true;
-  toast(`Your flag flies over ${I.name}!`);SFX.claim();puffIsland(I);calcBonus();recomputeChart(true);spriteDirty[k]=true;fillBounties();build();if(modalState)renderModal();}
+  toast(`Your flag flies over ${I.name}!`,false,{k});SFX.claim();puffIsland(I);calcBonus();recomputeChart(true);spriteDirty[k]=true;fillBounties();build();if(modalState)renderModal();}
 const ACT={
   tab:id=>{if(sheet.snap>0&&S.tab===id){setSheet(0);renderDock();return;}openTab(id);SFX.tap();},
   mult:m=>{S.mult=m;build();if(modalState)renderModal();},
@@ -2103,6 +2113,14 @@ function label(I,txt,col,t){X.textAlign='center';X.font=`${15/SC}px "Pirata One"
 function issuePill(x,y,txt,col,t){if(SC<0.28){bubble(x,y,col,'!',t);return;}const b=Math.sin(t*4)*2,fs=12/SC;X.font=`800 ${fs}px "Barlow Semi Condensed",sans-serif`;const w=X.measureText(txt).width+fs*1.2,h=fs*1.6;
   X.fillStyle='rgba(0,0,0,.25)';X.beginPath();X.roundRect(x-w/2+2,y-h/2+b+3,w,h,h/2);X.fill();X.fillStyle=col;X.beginPath();X.roundRect(x-w/2,y-h/2+b,w,h,h/2);X.fill();X.lineWidth=2/SC;X.strokeStyle=OUTL;X.stroke();
   X.fillStyle='#fff';X.textAlign='center';X.textBaseline='middle';X.fillText(txt,x,y+b+0.5);X.textBaseline='alphabetic';}
+let edgeHits=[];
+function drawEdgeMarkers(t){edgeHits=[];const v=viewRect(),pad=34,top=v.y+(W<520?150:110),bot=v.y+v.h-pad,lft=v.x+pad+(sheet.mode==='bottom'?40:0),rgt=v.x+v.w-pad,cx=v.x+v.w/2,cy=(top+bot)/2;
+  for(const n of foes){if(['sinking','fade'].includes(n.state))continue;const sx=OX+n.x*SC,sy=OY+n.y*SC;if(sx>lft&&sx<rgt&&sy>top&&sy<bot)continue;
+    const dx=sx-cx,dy=sy-cy,k=Math.min(Math.abs((rgt-cx)/(dx||1e-6)),Math.abs((bot-cy)/(dy||1e-6))),ex=clamp(cx+dx*k,lft,rgt),ey=clamp(cy+dy*k,top,bot),a=Math.atan2(dy,dx),col=n.kind==='ghost'?'#1fae6a':n.kind==='rival'?'#c0302a':'#2f6aba',pul=1+0.12*Math.sin(t*6);
+    X.save();X.translate(ex,ey);X.fillStyle='rgba(0,0,0,.3)';X.beginPath();X.arc(2,3,21*pul,0,7);X.fill();X.fillStyle=col;X.beginPath();X.arc(0,0,20*pul,0,7);X.fill();X.lineWidth=3;X.strokeStyle='#fff3da';X.stroke();
+    X.rotate(a);X.fillStyle='#fff3da';X.beginPath();X.moveTo(30*pul,0);X.lineTo(21,-8);X.lineTo(21,8);X.closePath();X.fill();X.rotate(-a);
+    X.fillStyle='#fff';X.font='800 17px "Barlow Semi Condensed",sans-serif';X.textAlign='center';X.textBaseline='middle';X.fillText(n.kind==='ghost'?'☠':n.kind==='rival'?'⚔':'!',0,1);X.textBaseline='alphabetic';X.restore();
+    edgeHits.push({x:ex,y:ey,n});}}
 function drawIslands(t,night){
   const showLabels=SC>0.24;
   for(const I of ISL){if(!onScreen(I.x,I.y,I.r*1.8))continue;const sp=getSprite(I.k),s=S.isl[I.k];
@@ -2166,9 +2184,12 @@ function drawEntities(t,night){
   for(const n of foes){if(!onScreen(n.x,n.y,60))continue;const sinking=n.state==='sinking',bob=Math.sin(t*1.8+n.bob)*0.9,base={t:t+n.bob,moving:n.state!=='battle'&&!sinking,tilt:sinking?(2.6-n.sink)*0.35:0,alpha:sinking?n.sink/2.6:1};
     if(n.kind==='navy')ship(n.x,n.y+bob,n.a,{...base,style:'brig',len:54,wid:19,hull:'#2f5a9a',deck:'#d8c8a8',trim:'#ffcf4d',sail:['#ffffff','#d0dcec'],masts:3,flag:'#3aa0e8',castle:true});
     else if(n.kind==='rival'){const R=RIVALS.find(x=>x.id===n.rid);ship(n.x,n.y+bob,n.a,{...base,style:'brig',len:52,wid:18,hull:R.hull,deck:'#8a6a4a',trim:R.flag,sail:R.sail,masts:2,skull:true,flag:R.flag});}
-    else ship(n.x,n.y+bob+Math.sin(t*0.9+n.bob)*2,n.a,{...base,style:'brig',len:56,wid:20,hull:'#3a6a5a',deck:'#5a8a7a',sail:['#d8fff0','#6ad0a8'],masts:3,ghost:true,flag:'#7affc0',castle:true,alpha:(sinking?n.sink/2.6:1)*(0.72+0.15*Math.sin(t*2+n.bob))*(1-(n.fade||0))});
+    else{const pr=0.5+0.5*Math.sin(t*3+n.bob),gr=X.createRadialGradient(n.x,n.y,10,n.x,n.y,110*shipScale());gr.addColorStop(0,`rgba(120,255,190,${0.35+0.25*pr})`);gr.addColorStop(1,'rgba(120,255,190,0)');X.fillStyle=gr;X.beginPath();X.arc(n.x,n.y,110*shipScale(),0,7);X.fill();
+      if(Math.random()<0.25)parts.push({x:n.x-Math.cos(n.a)*30+rand(-6,6),y:n.y-Math.sin(n.a)*30+rand(-6,6),vx:0,vy:-6,life:1.8,max:1.8,kind:'smoke',color:'ghost',r:rand(5,10)});
+      ship(n.x,n.y+bob+Math.sin(t*0.9+n.bob)*2,n.a,{...base,style:'brig',len:64,wid:23,hull:'#4fc8a0',deck:'#a8f0d4',trim:'#d8fff0',sail:['#f4fffa','#8af0c8'],masts:3,ghost:true,flag:'#7affc0',castle:true,alpha:(sinking?n.sink/2.6:1)*(0.8+0.15*Math.sin(t*2+n.bob))*(1-(n.fade||0))});}
     if(night>0.05)lights.push([n.x,n.y,n.kind==='ghost'?0:12]);
-    if(n.state==='hunt')bubble(n.x,n.y-38,n.kind==='ghost'?'#3ad08a':n.kind==='rival'?'#1a1a1a':'#e5493a',n.kind==='ghost'?'☠':'!',t);}
+    if(!sinking&&n.state!=='fade'&&SC>0.16)issuePill(n.x,n.y-44*shipScale(),n.kind==='ghost'?'GHOST SHIP':n.kind==='rival'?n.name.toUpperCase():'NAVY FRIGATE',n.kind==='ghost'?'#1fae6a':n.kind==='rival'?'#2a1a1a':'#2f5a9a',t);
+    else if(n.state==='hunt')bubble(n.x,n.y-38,n.kind==='ghost'?'#3ad08a':n.kind==='rival'?'#1a1a1a':'#e5493a',n.kind==='ghost'?'☠':'!',t);}
   const f=S.flag;if(f.built&&onScreen(f.x,f.y,60)){ship(f.x,f.y+Math.sin(t*1.6)*0.9,f.a,{style:'brig',len:58,wid:21,hull:'#3a3036',deck:'#8a6a4a',trim:'#e5493a',sail:['#4a4450','#15121a'],skull:true,masts:3,t,flag:'#1a1a1a',castle:true,moving:['sailing','returning','limping'].includes(f.state)});
     if(f.state==='limping'&&Math.random()<0.15)puff(f.x,f.y,'smoke',1,'dark');if(night>0.05)lights.push([f.x,f.y,14]);}
   if(battle){for(const o of [f,battle.enemy]){const mx=o.kind?o.max:flagMax(),E=shipScale(),w=50*E;X.fillStyle=OUTL;X.fillRect(o.x-w/2-2,o.y-36*E-2,w+4,10);X.fillStyle=o===f?'#3fc46c':'#e5493a';X.fillRect(o.x-w/2,o.y-36*E,w*clamp(o.hp/mx,0,1),6);}}
@@ -2201,7 +2222,7 @@ function drawRegions(t){
 }
 function drawParts(){
   for(const p of parts){if(!onScreen(p.x,p.y,40))continue;const a=clamp(p.life/p.max,0,1);
-    if(p.kind==='smoke'){X.fillStyle=p.color==='dark'?`rgba(50,50,55,${a*0.6})`:`rgba(245,245,240,${a*0.6})`;X.beginPath();X.arc(p.x,p.y,p.r,0,7);X.fill();}
+    if(p.kind==='smoke'){X.fillStyle=p.color==='ghost'?`rgba(150,255,200,${a*0.45})`:p.color==='dark'?`rgba(50,50,55,${a*0.6})`:`rgba(245,245,240,${a*0.6})`;X.beginPath();X.arc(p.x,p.y,p.r,0,7);X.fill();}
     else if(p.kind==='splash'){X.strokeStyle=`rgba(255,255,255,${a})`;X.lineWidth=2;X.beginPath();X.arc(p.x,p.y,(1-a)*12+2,0,7);X.stroke();}
     else if(p.kind==='spark'){X.globalAlpha=a;X.fillStyle=p.color||'#ffb84a';X.beginPath();X.arc(p.x,p.y,2.6/Math.min(1,SC),0,7);X.fill();X.globalAlpha=1;}
     else if(p.kind==='text'){X.globalAlpha=a;X.font=`800 ${16/SC}px "Barlow Semi Condensed",sans-serif`;X.textAlign='center';X.lineWidth=4/SC;X.strokeStyle='rgba(20,10,0,.9)';X.strokeText(p.text,p.x,p.y);X.fillStyle=p.color;X.fillText(p.text,p.x,p.y);X.globalAlpha=1;}}
@@ -2243,6 +2264,7 @@ function draw(t,dt){
     X.globalCompositeOperation='source-over';X.setTransform(DPR,0,0,DPR,0,0);}
   const vg=X.createRadialGradient(W/2,H/2,Math.min(W,H)*0.35,W/2,H/2,Math.max(W,H)*0.75);vg.addColorStop(0,'rgba(0,20,40,0)');vg.addColorStop(1,'rgba(0,20,40,.3)');X.fillStyle=vg;X.fillRect(0,0,W,H);
   if(flash>0){X.fillStyle=`rgba(235,240,255,${flash*0.3})`;X.fillRect(0,0,W,H);}
+  drawEdgeMarkers(t);
 }
 
 /* =================== MAP INPUT: tap, drag, pinch, wheel =================== */
@@ -2259,6 +2281,7 @@ function endPtr(e){if(!ptrs.has(e.pointerId))return;const r=cv.getBoundingClient
 cv.addEventListener('pointerup',endPtr);cv.addEventListener('pointercancel',endPtr);
 cv.addEventListener('wheel',e=>{e.preventDefault();const r=cv.getBoundingClientRect();zoomAt(Math.exp(-e.deltaY*0.0015),e.clientX-r.left,e.clientY-r.top);},{passive:false});
 function tapAt(sx,sy){
+  for(const h of edgeHits)if(Math.hypot(h.x-sx,h.y-sy)<30){goTo({ent:h.n});return;}
   applyCam();const p=toWorld(sx,sy),hit=26/SC;
   if(battle&&dist(p,battle.enemy)<hit+14*shipScale()){tapVolley();return;}
   for(const f of flotsam)if(dist(p,f)<hit*1.1){collectFlotsam(f);return;}
