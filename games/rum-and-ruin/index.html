@@ -257,9 +257,11 @@ const SUF=['','K','M','B','T','Qa','Qi','Sx','Sp','Oc','No','Dc','Ud','Dd','Td',
 function fmt(n){
   if(!isFinite(n))return'∞'; if(n<0)return'-'+fmt(-n);
   if(n<1000)return n<100&&n%1?(Math.floor(n*10)/10).toString():Math.floor(n).toString();
-  const e=Math.min(SUF.length-1,Math.floor(Math.log10(n)/3)), v=n/Math.pow(1000,e);
-  return (v<10?v.toFixed(2):v<100?v.toFixed(1):Math.floor(v))+SUF[e];
+  const e=Math.floor(Math.log10(n)/3), v=n/Math.pow(10,e*3);
+  return (v<10?v.toFixed(2):v<100?v.toFixed(1):Math.floor(v))+sufFor(e);
 }
+// after the named ones (up to Qid, 10^48) the endless idle-game style: aa, ab, ac … zz
+function sufFor(e){if(e<SUF.length)return SUF[e];const i=e-SUF.length,a='abcdefghijklmnopqrstuvwxyz';return a[Math.floor(i/26)%26]+a[i%26];}
 function dur(s){s=Math.max(0,Math.floor(s));const d=Math.floor(s/86400),h=Math.floor(s%86400/3600),m=Math.floor(s%3600/60),x=s%60;return d?`${d}d ${h}h`:h?`${h}h ${m}m`:`${m}:${String(x).padStart(2,'0')}`;}
 
 /* =================== DATA =================== */
@@ -440,8 +442,8 @@ let flash=0, BON={light:0,market:0,pearl:0,wright:0,look:0}, charted=[];
 /* =================== FORMULAS =================== */
 function usedBy(id){return BUILDINGS.filter(b=>b.recipes&&S.port[b.id].built&&S.port[b.id].on&&RECIPES[S.port[b.id].recipe]&&RECIPES[S.port[b.id].recipe].in[id]).map(b=>b.name);}
 function costHTML(c){return Object.entries(c).filter(([,v])=>v>0).map(([k,v])=>`<span class="reward"><img class="ic" src="${IC(k==='gold'?'coin':k)}" alt="">${fmt(v)}</span>`).join(' ');}
-function canAfford(c){return Object.entries(c).every(([k,v])=>k==='gold'?S.gold>=v:S.store[k]>=v);}
-function pay(c){if(!canAfford(c))return false;for(const[k,v]of Object.entries(c)){if(k==='gold')S.gold-=v;else S.store[k]-=v;}return true;}
+function canAfford(c){if(Object.values(c).some(v=>!isFinite(v)))return false;return Object.entries(c).every(([k,v])=>k==='gold'?S.gold>=v:S.store[k]>=v);}
+function pay(c){if(Object.values(c).some(v=>!isFinite(v)))return false;if(!canAfford(c))return false;for(const[k,v]of Object.entries(c)){if(k==='gold')S.gold-=v;else S.store[k]-=v;}return true;}
 const infMult=()=>1+0.1*S.infamy;
 const boostOn=k=>S.boost[k]>S.time;
 const evOn=id=>event&&event.id===id;
@@ -523,7 +525,13 @@ function recomputeChart(announce){
 
 /* =================== ECONOMY =================== */
 let incomeWin=0,incomeRate=0;
-function earn(x){S.gold+=x;S.runEarned+=x;S.totalEarned+=x;incomeWin+=x;}
+const MAXN=1e300; // keep everything well inside what the game can store
+const safeN=v=>Number.isNaN(v)?0:Math.min(v,MAXN);
+function earn(x){if(!(x>0))return;x=Math.min(x,MAXN);S.gold=safeN(S.gold+x);S.runEarned=safeN(S.runEarned+x);S.totalEarned=safeN(S.totalEarned+x);incomeWin+=x;}
+function sanitize(){S.gold=Math.max(0,safeN(S.gold));S.runEarned=safeN(S.runEarned);S.totalEarned=safeN(S.totalEarned);S.pearls=safeN(S.pearls);
+  for(const id in S.store)S.store[id]=Math.max(0,safeN(S.store[id]));
+  for(const s of S.isl){s.stock=Math.max(0,safeN(s.stock||0));if(s.hstock)for(const g in s.hstock)s.hstock[g]=Math.max(0,safeN(s.hstock[g]));
+    for(const b of s.fleet||[])b.load=Math.max(0,safeN(b.load||0));for(const c of s.convoys||[])for(const g in c.load||{})c.load[g]=Math.max(0,safeN(c.load[g]));}}
 function sell(id,q,mult=1){q=Math.min(q,S.store[id]);if(q<=0)return 0;const v=q*price(id)*mult;S.store[id]-=q;earn(v);S.cnt.sold+=v;return v;}
 function addStore(id,q){const room=Math.max(0,cap(id)-S.store[id]);const d=Math.min(room,q);S.store[id]+=d;if(d>0){S.seen[id]=true;if(GOOD[id].raw)S.cnt.haul[id]=(S.cnt.haul[id]||0)+d;}return d;}
 function hubAdd(k,id,q){const st=S.isl[k].hstock,room=Math.max(0,hubCap(k,id)-(st[id]||0)),d=Math.min(room,q);st[id]=(st[id]||0)+d;if(d>0)S.seen[id]=true;return d;}
@@ -2332,7 +2340,7 @@ function frame(now){
   acc+=dt;if(acc>=1){incomeRate=incomeRate*0.8+incomeWin/acc*0.2;incomeWin=0;acc=0;}
   uiAcc+=dt;if(uiAcc>0.2){uiAcc=0;if(structKey()!==builtKey)build();else update();
     if(modalState&&String(modalState.arg||'').startsWith('ship:')&&![...merchants,...foes].some(x=>x.id==String(modalState.arg).split(':')[1]))closeModal();}
-  saveAcc+=dt;if(saveAcc>5){saveAcc=0;save();}
+  saveAcc+=dt;if(saveAcc>5){saveAcc=0;sanitize();save();}
   if(fly){const k=Math.min(1,dt*4);cam.x+=(fly.x-cam.x)*k;cam.y+=(fly.y-cam.y)*k;cam.z+=(fly.z-cam.z)*k;if(Math.abs(fly.x-cam.x)<2&&Math.abs(fly.y-cam.y)<2&&Math.abs(fly.z-cam.z)<0.01)fly=null;}
   applyCam();audioTick(dt,tAnim);draw(tAnim,dt);requestAnimationFrame(frame);
 }
@@ -2341,7 +2349,7 @@ addEventListener('pagehide',save);
 function start(data){
   const fresh=!(data&&data.state)&&(()=>{try{return !localStorage.getItem(SAVE_KEY);}catch(e){return true;}})();
   if(data&&data.state)S=merge(data.state);else load();
-  calcBonus();recomputeChart(false);
+  sanitize();calcBonus();recomputeChart(false);
   if(S.cam){cam.x=S.cam.x;cam.y=S.cam.y;cam.z=S.cam.z;}
   for(const[id,n]of[['icCoin','coin'],['icPearl','pearl'],['icGear','gear'],['icGrog','grog'],['icInstall','install'],['icHome','home'],['icCompass','compass'],['needle','needle']])$(id).src=IC(n);
   fillBounties();resize();setSheet(innerHeight>640?1:0,false);build();
